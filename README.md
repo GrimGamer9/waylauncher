@@ -10,5 +10,7 @@ Currently, the plans are:
 - Live On-The-Go skin changing built into the launcher.
 - Quick and simple server setup with instructions, so you can bring your friends along for the fun.
 - Integration with LunaHost API, to allow you to control your external servers if your through them.*
+- Several Installations in one spot, Never need another client again!
+- Template modlist, Got mods you use in every pack? Make a template, and the launcher will try to find the mods for each new install, so long as you agree when it asks!
 
 <sub>* - Only for LunaHost customers, find out more at https://lunahost.uk/</sub>
