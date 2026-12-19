@@ -6,14 +6,11 @@ import webbrowser
 from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox, ttk
-# Requires Pillow:  pip install pillow
 from PIL import Image, ImageTk
 
 from launcher import auth, game, runner
 
 
-# Images are opened from the folder this file is in (or the packaged program
-# is in), so the app finds them wherever it is started from.
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
 
@@ -52,8 +49,6 @@ class Application:
         root.resizable(False, False)
         apply_theme(root)
 
-        # The installer runs in another thread and drops its updates in here,
-        # tkinter windows must only be touched from the main thread.
         self.messages = queue.Queue()
 
         self.optionmenu1_var = tk.StringVar()
@@ -65,11 +60,15 @@ class Application:
         self.w_boot = tk.Button(root, text="Play Minecraft", command=self.on_w_boot)
         self.w_boot.place(x=380, y=323, width=110, height=30)
 
-        # Kept on self, or Python garbage-collects it and the image goes blank.
-        self.logomc_image = ImageTk.PhotoImage(Image.open(APP_DIR / "mclogo.png").resize((480, 270)))
-        self.logomc = tk.Label(root, image=self.logomc_image)
-        self.logomc.place(x=20, y=20, width=480, height=270)
-
+        # The logo belongs to Mojang and isn't in the repo, window must work without it
+        self.logo = tk.Label(root)
+        self.logo.place(x=20, y=20, width=480, height=270)
+        try:
+            self.logo_image = ImageTk.PhotoImage(Image.open(APP_DIR / "mclogo.png").resize((480, 270)))
+            self.logo.config(image=self.logo_image)
+        except OSError:
+            self.logo.config(text="WayLauncher", font=("Helvetica", 28))
+            
         # Added by hand, not part of the visualtkinter design
         self.status = tk.Label(root, text="Ready", anchor="w")
         self.status.place(x=20, y=295, width=480, height=20)
@@ -130,7 +129,7 @@ class Application:
         # Runs in the worker thread, only talks to the window through self.messages
         try:
             version, java_path, classpath = game.prepare(version_id, self.report_progress)
-            # tokens only last a day, so this happens right before launching
+            # tokens only last a day, this stops that from breaking the launcher
             self.messages.put(("status", "Signing in..."))
             session = auth.get_session()
             self.messages.put(("status", f"Minecraft {version['id']} is running"))
