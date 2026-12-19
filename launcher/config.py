@@ -1,0 +1,26 @@
+import platform
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent / "mcdata"
+
+VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+JAVA_MANIFEST = (
+    "https://launchermeta.mojang.com/v1/products/java-runtime/"
+    "2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json"
+)
+ASSET_URL = "https://resources.download.minecraft.net"
+
+# None on anything Mojang doesn't make Java for, java.platform_key() complains about it
+OS_NAME = {"Windows": "windows", "Darwin": "osx", "Linux": "linux"}.get(platform.system())
+ARCH = platform.machine().lower()
+
+MEMORY = "2G"
+
+# From the Azure app registration. It's public, not a secret.
+CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"
+ACCOUNT_FILE = ROOT / "account.json"
+DOWNLOAD_THREADS = 8
+
+
+def natives_folder(version_id):
+    return ROOT / "natives" / version_id
