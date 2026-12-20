@@ -102,3 +102,8 @@ def install(version, progress=print_progress):
     classpath = install_libraries(version, progress)
     install_assets(version, progress)
     return classpath
+
+def release_ids():
+    manifest = get_json(config.VERSION_MANIFEST)
+    return [entry["id"] for entry in manifest["versions"] if entry["type"] == "release"]
+

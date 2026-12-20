@@ -32,10 +32,19 @@ def sha1_of(path):
             digest.update(chunk)
     return digest.hexdigest()
 
+def move_into_place(partial, path):
+    for attempt in range(5):
+        try:
+            partial.replace(path)
+            return
+        except PermissionError:
+            time.sleep(0.5)
+    raise OSError(f"{path.name} stayed locked by another program")
+
 
 def download(url, path, sha1, size):
     # Files only get moved into place after their hash checked out, so a
-    # matching size is enough here. Hashing every asset on every start was slow.
+    # matching size is enough here.
     if path.is_file() and path.stat().st_size == size:
         return
 
@@ -51,7 +60,7 @@ def download(url, path, sha1, size):
                         file.write(chunk)
             if sha1_of(partial) != sha1:
                 raise OSError("hash mismatch")
-            partial.replace(path)
+            move_into_place(partial, path)
             return
         except OSError as error:
             partial.unlink(missing_ok=True)
@@ -73,11 +82,6 @@ def print_progress(message, done, total):
 
 
 def download_all(message, files, progress=print_progress):
-    """files is a list of (url, path, sha1, size).
-
-    progress gets called as progress(message, done, total), only ever from
-    the thread that called this, so it's safe to touch a window from there.
-    """
     total = len(files)
     progress(message, 0, total)
 

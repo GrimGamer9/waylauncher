@@ -43,8 +43,8 @@ def game_arguments(version, values):
     return fill_arguments(version["minecraftArguments"].split(), values)
 
 
-def launch(version, java_path, classpath, session=None):
-    game_dir = config.ROOT / "game"
+def launch(version, java_path, classpath, install, session=None):
+    game_dir = install.game_dir()
     natives_dir = config.natives_folder(version["id"])
     game_dir.mkdir(parents=True, exist_ok=True)
     natives_dir.mkdir(parents=True, exist_ok=True)
@@ -78,8 +78,8 @@ def launch(version, java_path, classpath, session=None):
         values["auth_access_token"] = session["access_token"]
 
     command = [
-        str(java_path),
-        f"-Xmx{config.MEMORY}",
+        str(install.install_java or java_path),
+        f"-Xmx{install.get_ram()}",
         *jvm_arguments(version, values),
         version["mainClass"],
         *game_arguments(version, values),

@@ -14,7 +14,7 @@ ASSET_URL = "https://resources.download.minecraft.net"
 OS_NAME = {"Windows": "windows", "Darwin": "osx", "Linux": "linux"}.get(platform.system())
 ARCH = platform.machine().lower()
 
-MEMORY = "2G"
+MEMORY = "4G"
 
 # From the Azure app registration. It's public, not a secret.
 CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"
