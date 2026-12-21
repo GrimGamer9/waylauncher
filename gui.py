@@ -5,10 +5,10 @@ import threading
 import webbrowser
 from pathlib import Path
 import tkinter as tk
-from tkinter import messagebox, ttk
-from PIL import Image, ImageTk
+from tkinter import filedialog, messagebox, ttk
+from PIL import Image, ImageOps, ImageTk
 
-from launcher import auth, game, minecraft, runner
+from launcher import auth, game, minecraft, runner, config
 from launcher.installation import load_all, create_install
 
 
@@ -46,7 +46,7 @@ class Application:
     def __init__(self, root):
         self.root = root
         root.title("WayLauncher")
-        root.geometry("680x560")
+        root.geometry("680x580")
         root.resizable(False, False)
         apply_theme(root)
 
@@ -63,23 +63,23 @@ class Application:
             self.logo.config(text="WayLauncher", font=("Helvetica", 16))
 
         self.w_new = tk.Button(root, text="Create Install", command=self.on_new_install)
-        self.w_new.place(x=420, y=505, width=120, height=30)
+        self.w_new.place(x=420, y=540, width=120, height=30)
 
         self.play_buttons = []
         self.build_grid_area()
 
         # Added by hand, not part of the visualtkinter design
         self.status = tk.Label(root, text="Ready", anchor="w")
-        self.status.place(x=10, y=440, width=660, height=20)
+        self.status.place(x=10, y=475, width=660, height=20)
 
         self.progress = ttk.Progressbar(root, maximum=1, value=0)
-        self.progress.place(x=10, y=468, width=660, height=20)
+        self.progress.place(x=10, y=503, width=660, height=20)
 
         self.account = tk.Label(root, anchor="w")
-        self.account.place(x=10, y=505, width=300, height=30)
+        self.account.place(x=10, y=540, width=300, height=30)
 
         self.w_sign_in = tk.Button(root, text="Sign in", command=self.on_sign_in)
-        self.w_sign_in.place(x=550, y=505, width=120, height=30)
+        self.w_sign_in.place(x=550, y=540, width=120, height=30)
 
         self.show_account()
         self.refresh_grid()
@@ -95,7 +95,7 @@ class Application:
 
     def build_grid_area(self):
         holder = tk.Frame(self.root)
-        holder.place(x=10, y=75, width=660, height=355)
+        holder.place(x=10, y=75, width=660, height=390)
 
         self.canvas = tk.Canvas(holder, highlightthickness=0)
         scrollbar = ttk.Scrollbar(holder, orient="vertical", command=self.canvas.yview)
@@ -111,20 +111,25 @@ class Application:
         self.canvas.bind_all("<MouseWheel>", self.on_mousewheel)
 
     def build_card(self, install):
-        card = tk.Frame(self.grid_frame, width=120, height=150, bg=THEME_FIELD_BG)
+        card = tk.Frame(self.grid_frame, width=120, height=185, bg=THEME_FIELD_BG)
         card.pack_propagate(False)
 
         icon = tk.Label(card, text="icon", bg=THEME_ACCENT, fg=THEME_ACCENT_FG)
         icon.pack(pady=(8, 4), ipadx=14, ipady=14)
-
-        name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
-        name.pack()
+        try:
+            photo = ImageTk.PhotoImage(Image.open(install.icon_file()))
+            icon.image = photo
+            icon.config(image=icon.image)
+            icon.pack_configure(ipadx=0, ipady=0)
+        except OSError:
+            pass
 
         buttons = tk.Frame(card, bg=THEME_FIELD_BG)
         buttons.pack(side="bottom", pady=8)
 
-        tk.Button(buttons, text="S", width=2).pack(side="left", padx=2)
-        
+        tk.Button(buttons, text="S", width=2,
+                  command=lambda install=install: self.open_settings(install)).pack(side="left", padx=2)
+           
         play = tk.Button(buttons, text="Play", width=5,
                      command=lambda install=install: self.launch(install))
         play.pack(side="left", padx=2)
@@ -132,7 +137,106 @@ class Application:
 
         tk.Button(buttons, text="M", width=2).pack(side="left", padx=2)
 
+        name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
+        name.pack(expand=True)
+
         return card
+
+    def open_settings(self, install):
+        window = tk.Toplevel(self.root)
+        window.title(f"{install.name} settings")
+        window.geometry("340x260")
+        window.resizable(False, False)
+
+        tk.Label(window, text="Name").place(x=20, y=20)
+        name_entry = tk.Entry(window)
+        name_entry.insert(0, install.name)
+        name_entry.place(x=100, y=20, width=220, height=25)
+
+        pending_icon = {"path": None}
+
+        tk.Label(window, text="Icon").place(x=20, y=65)
+        preview = tk.Label(window, text="none", bg=THEME_FIELD_BG)
+        preview.place(x=100, y=55, width=40, height=40)
+
+        def show_preview(source):
+            try:
+                image = Image.open(source).convert("RGBA")
+            except OSError:
+                return False
+            photo = ImageTk.PhotoImage(ImageOps.fit(image, (40, 40)))
+            preview.config(image=photo, text="")
+            preview.image = photo
+            return True
+
+        if install.icon_file().exists():
+            show_preview(install.icon_file())
+
+        def pick_icon():
+            path = filedialog.askopenfilename(
+                parent=window,
+                title="Choose an icon",
+               filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp *.gif")],
+            )
+            if not path:
+                return
+            if show_preview(path):
+                pending_icon["path"] = path
+            else:
+                messagebox.showerror("WayLauncher", "Couldn't open that image.", parent=window)
+
+        tk.Button(window, text="Choose image...", command=pick_icon).place(x=160, y=60, width=130, height=30)
+
+        tk.Label(window, text="Max RAM").place(x=20, y=110)
+        ram_entry = tk.Entry(window)
+        ram_entry.insert(0, install.get_ram())
+        ram_entry.place(x=100, y=110, width=50, height=25)
+
+        tk.Label(window, text="Java Path").place(x=20, y=150)
+        java_entry = tk.Entry(window)
+        java_entry.insert(0, install.get_java())
+        java_entry.place(x=100, y=150, width=220, height=25)
+
+        tk.Label(window, text="Tryna find 'Modloader settings'? Check the Mods screen!").place(x=5, y=180)
+
+        def save():
+            new_name = name_entry.get().strip()
+            if not new_name:
+                messagebox.showerror("WayLauncher", "Give your installation a name.", parent=window)
+                return
+            if new_name != install.name and new_name in self.installs:
+                messagebox.showerror("WayLauncher", "Name taken! Please pick something else.", parent=window)
+                return
+            
+            new_ram = ram_entry.get().strip().upper()
+            if new_ram == "" or new_ram == globals().install_ram:
+                new_ram = None
+            elif not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
+                messagebox.showerror("WayLauncher", "RAM should look like 4G or 2048M.", parent=window)
+                return
+            
+            new_java = java_entry.get().strip()
+            if new_java == "" or new_java == globals().install_java:
+                new_java = None
+            elif not Path(new_java).is_file():
+                messagebox.showerror("WayLauncher", "That Java file doesn't exist.", parent=window)
+                return
+
+            if pending_icon["path"]:
+                try:
+                    install.set_icon(pending_icon["path"])
+                except OSError:
+                    messagebox.showerror("WayLauncher", "Couldn't save that icon.", parent=window)
+                    return
+            
+            install.name = new_name
+            install.install_ram = new_ram
+            install.install_java = new_java
+            install.save()
+            self.refresh_grid()
+            window.destroy()
+
+        tk.Button(window, text="Save", command=save).place(x=115, y=210, width=110, height=30)
 
     def update_scroll_region(self, event):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
@@ -141,11 +245,11 @@ class Application:
         self.canvas.yview_scroll(int(-event.delta / 120), "units")
 
     def lock_buttons(self):
-        for button in (self.w_sign_in, self.play_buttons):
+        for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="disabled")
 
     def unlock_buttons(self):
-        for button in (self.w_sign_in, self.play_buttons):
+        for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="normal")
 
     def refresh_grid(self):

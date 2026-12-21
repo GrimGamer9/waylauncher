@@ -2,6 +2,7 @@ import json
 import uuid
 from dataclasses import dataclass, asdict
 from pathlib import Path
+from PIL import Image, ImageOps 
 
 from . import config
 from .globals import Global
@@ -47,6 +48,14 @@ class Install:
         with open(path, "r") as f:
             data = json.load(f)
         return cls(**data)
+
+    def icon_file(self) -> Path:
+        return self.folder() / "icon.png"
+
+    def set_icon(self, source_path) -> None:
+        image = Image.open(source_path).convert("RGBA")
+        image = ImageOps.fit(image, (96, 96))
+        image.save(self.icon_file(), optimize=True)
 
 def load_all():
     installs = []
