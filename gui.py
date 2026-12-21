@@ -46,49 +46,43 @@ class Application:
     def __init__(self, root):
         self.root = root
         root.title("WayLauncher")
-        root.geometry("520x420")
+        root.geometry("680x560")
         root.resizable(False, False)
         apply_theme(root)
 
         self.messages = queue.Queue()
 
         self.installs = {install.name: install for install in load_all()}
-        names = list(self.installs) or ["No Installations"]
 
-        self.optionmenu1_var = tk.StringVar()
-        self.optionmenu1_var.set(names[0])
-
-        self.optionmenu1 = tk.OptionMenu(root, self.optionmenu1_var, *names)
-        self.optionmenu1.place(x=260, y=323, width=110, height=30)
-
-        self.w_boot = tk.Button(root, text="Play Minecraft", command=self.on_w_boot)
-        self.w_boot.place(x=380, y=323, width=110, height=30)
-
-        self.w_new = tk.Button(root, text="Create Install", command=self.on_new_install)
-        self.w_new.place(x=260, y=370, width=110, height=30)
-
-        # The logo belongs to Mojang and isn't in the repo, window must work without it
         self.logo = tk.Label(root)
-        self.logo.place(x=20, y=20, width=480, height=270)
+        self.logo.place(x=0, y=5, width=680, height=63)
         try:
-            self.logo_image = ImageTk.PhotoImage(Image.open(APP_DIR / "mclogo.png").resize((480, 270)))
+            self.logo_image = ImageTk.PhotoImage(Image.open(APP_DIR / "waylogo.png").resize((112, 63)))
             self.logo.config(image=self.logo_image)
         except OSError:
-            self.logo.config(text="WayLauncher", font=("Helvetica", 28))
-            
+            self.logo.config(text="WayLauncher", font=("Helvetica", 16))
+
+        self.w_new = tk.Button(root, text="Create Install", command=self.on_new_install)
+        self.w_new.place(x=420, y=505, width=120, height=30)
+
+        self.play_buttons = []
+        self.build_grid_area()
+
         # Added by hand, not part of the visualtkinter design
         self.status = tk.Label(root, text="Ready", anchor="w")
-        self.status.place(x=20, y=295, width=480, height=20)
+        self.status.place(x=10, y=440, width=660, height=20)
 
         self.progress = ttk.Progressbar(root, maximum=1, value=0)
-        self.progress.place(x=20, y=328, width=220, height=20)
+        self.progress.place(x=10, y=468, width=660, height=20)
 
         self.account = tk.Label(root, anchor="w")
-        self.account.place(x=20, y=370, width=230, height=30)
+        self.account.place(x=10, y=505, width=300, height=30)
 
         self.w_sign_in = tk.Button(root, text="Sign in", command=self.on_sign_in)
-        self.w_sign_in.place(x=380, y=370, width=110, height=30)
+        self.w_sign_in.place(x=550, y=505, width=120, height=30)
+
         self.show_account()
+        self.refresh_grid()
 
     def show_account(self):
         account = auth.load_account()
@@ -99,13 +93,72 @@ class Application:
             self.account.config(text="Not signed in (demo mode)")
             self.w_sign_in.config(text="Sign in", command=self.on_sign_in)
 
+    def build_grid_area(self):
+        holder = tk.Frame(self.root)
+        holder.place(x=10, y=75, width=660, height=355)
+
+        self.canvas = tk.Canvas(holder, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(holder, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+
+        scrollbar.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        self.grid_frame = tk.Frame(self.canvas)
+        self.canvas.create_window((0, 0), window=self.grid_frame, anchor="nw")
+
+        self.grid_frame.bind("<Configure>", self.update_scroll_region)
+        self.canvas.bind_all("<MouseWheel>", self.on_mousewheel)
+
+    def build_card(self, install):
+        card = tk.Frame(self.grid_frame, width=120, height=150, bg=THEME_FIELD_BG)
+        card.pack_propagate(False)
+
+        icon = tk.Label(card, text="icon", bg=THEME_ACCENT, fg=THEME_ACCENT_FG)
+        icon.pack(pady=(8, 4), ipadx=14, ipady=14)
+
+        name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
+        name.pack()
+
+        buttons = tk.Frame(card, bg=THEME_FIELD_BG)
+        buttons.pack(side="bottom", pady=8)
+
+        tk.Button(buttons, text="S", width=2).pack(side="left", padx=2)
+        
+        play = tk.Button(buttons, text="Play", width=5,
+                     command=lambda install=install: self.launch(install))
+        play.pack(side="left", padx=2)
+        self.play_buttons.append(play)
+
+        tk.Button(buttons, text="M", width=2).pack(side="left", padx=2)
+
+        return card
+
+    def update_scroll_region(self, event):
+        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+
+    def on_mousewheel(self, event):
+        self.canvas.yview_scroll(int(-event.delta / 120), "units")
+
     def lock_buttons(self):
-        for button in (self.w_boot, self.w_sign_in, self.optionmenu1):
+        for button in (self.w_sign_in, self.play_buttons):
             button.config(state="disabled")
 
     def unlock_buttons(self):
-        for button in (self.w_boot, self.w_sign_in, self.optionmenu1):
+        for button in (self.w_sign_in, self.play_buttons):
             button.config(state="normal")
+
+    def refresh_grid(self):
+        self.installs = {install.name: install for install in load_all()}
+
+        for child in self.grid_frame.winfo_children():
+            child.destroy()
+        self.play_buttons = []
+
+        for index, install in enumerate(self.installs.values()):
+            row, column = divmod(index, 5)
+            card = self.build_card(install)
+            card.grid(row=row, column=column, padx=4, pady=4)
 
     def on_sign_out(self):
         auth.sign_out()
@@ -160,19 +213,15 @@ class Application:
                 messagebox.showerror("WayLauncher", "Name taken! Please pick something else.", parent=window)
                 return
             create_install(name, version_var.get())
-            self.refresh_installs(select=name)
+            self.refresh_grid()
             window.destroy()
 
         tk.Button(window, text="Create", command=create).place(x=90, y=105, width=110, height=30)
 
-    def on_w_boot(self):
-            install = self.installs.get(self.optionmenu1_var.get())
-            if install is None:
-                messagebox.showinfo("WayLauncher", "Create an installation first with the New button.")
-                return
-            self.lock_buttons()
-            threading.Thread(target=self.install_and_launch, args=(install,), daemon=True).start()
-            self.root.after(100, self.check_messages)
+    def launch(self, install):
+        self.lock_buttons()
+        threading.Thread(target=self.install_and_launch, args=(install,), daemon=True).start()
+        self.root.after(100, self.check_messages)
 
     def install_and_launch(self, install):
         # Runs in the worker thread, only talks to the window through self.messages
