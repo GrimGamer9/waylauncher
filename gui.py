@@ -1,14 +1,17 @@
 # Designed with https://visualtkinter.com - paste this file into File > Import there to edit it visually
 import queue
 import sys
+import os
 import threading
 import webbrowser
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageOps, ImageTk
+import subprocess
 
 from launcher import auth, game, minecraft, runner, config
+from launcher.globals import Global
 from launcher.installation import load_all, create_install
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
@@ -60,6 +63,10 @@ class Application:
             self.logo.config(image=self.logo_image)
         except OSError:
             self.logo.config(text="WayLauncher", font=("Helvetica", 16))
+
+        assets_folder = Path(__file__).parent / "launcher" / "assets"
+        self.settings_icon = tk.PhotoImage(file=assets_folder / "setico.png")
+        self.mods_icon = tk.PhotoImage(file=assets_folder / "modico.png")
 
         self.w_new = tk.Button(root, text="Create Install", command=self.on_new_install)
         self.w_new.place(x=420, y=540, width=120, height=30)
@@ -126,24 +133,24 @@ class Application:
         buttons = tk.Frame(card, bg=THEME_FIELD_BG)
         buttons.pack(side="bottom", pady=8)
 
-        tk.Button(buttons, text="S", width=2,
-                  command=lambda install=install: self.open_settings(install)).pack(side="left", padx=2)
+        tk.Button(buttons, image=self.settings_icon, width=20, height=20,
+                  command=lambda install=install: self.open_installsettings(install)).pack(side="left", padx=2, fill="y")
            
         play = tk.Button(buttons, text="Play", width=5,
                      command=lambda install=install: self.launch(install))
         play.pack(side="left", padx=2)
         self.play_buttons.append(play)
 
-        tk.Button(buttons, text="M", width=2).pack(side="left", padx=2)
+        tk.Button(buttons, image=self.mods_icon, width=20, height=20).pack(side="left", padx=2, fill="y")
 
         name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
         name.pack(expand=True)
 
         return card
 
-    def open_settings(self, install):
+    def open_installsettings(self, install):
         window = tk.Toplevel(self.root)
-        window.title(f"{install.name} settings")
+        window.title(f"{install.name} Settings")
         window.geometry("340x260")
         window.resizable(False, False)
 
@@ -208,14 +215,14 @@ class Application:
                 return
             
             new_ram = ram_entry.get().strip().upper()
-            if new_ram == "" or new_ram == globals().install_ram:
+            if new_ram == "" or new_ram == Global.install_ram:
                 new_ram = None
             elif not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
                 messagebox.showerror("WayLauncher", "RAM should look like 4G or 2048M.", parent=window)
                 return
             
             new_java = java_entry.get().strip()
-            if new_java == "" or new_java == globals().install_java:
+            if new_java == "" or new_java == Global.install_java:
                 new_java = None
             elif not Path(new_java).is_file():
                 messagebox.showerror("WayLauncher", "That Java file doesn't exist.", parent=window)
@@ -246,9 +253,23 @@ class Application:
                 return
             self.refresh_grid()
             window.destroy()
-            
-        tk.Button(window, text="DELETE", command=delete, bg="#d9534f").place(x=80, y=210, width=85, height=30)
-        tk.Button(window, text="Save", command=save).place(x=175, y=210, width=85, height=30)
+
+        def opendatshit():
+            folder = install.game_dir()
+            if not folder.exists():
+                folder = install.folder()
+
+            system = config.OS_NAME
+            if system == "windows":
+                os.startfile(folder)
+            elif system == "osx": # macos
+                subprocess.run(["open", folder])
+            else:
+                subprocess.run(["xdg-open", folder])
+
+        tk.Button(window, text="Open Folder", command=opendatshit).place(x=122.5, y=210, width=85, height=30)
+        tk.Button(window, text="DELETE", command=delete, bg="#d9534f").place(x=27.5, y=210, width=85, height=30)
+        tk.Button(window, text="Save", command=save).place(x=217.5, y=210, width=85, height=30)
 
     def update_scroll_region(self, event):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))

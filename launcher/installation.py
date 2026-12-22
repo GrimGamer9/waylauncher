@@ -36,13 +36,20 @@ class Install:
     def info_file(self) -> Path:
         return self.folder() / "installation.json"
 
+    def alert_file(self) -> Path:
+        return self.folder() / "play_to_create_minecraft_folder.wl"
+    
     def game_dir(self) -> Path:
-        return self.folder() / "game"
+        return self.folder() / "minecraft"
 
     def save(self) -> None:
         self.folder().mkdir(parents=True, exist_ok=True)
+        if not self.game_dir().exists():
+            self.alert_file().touch()
         with open(self.info_file(), "w") as f:
             json.dump(asdict(self), f, indent=4)
+        
+        
 
     @classmethod
     def load(cls, path):

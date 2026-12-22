@@ -47,6 +47,7 @@ def launch(version, java_path, classpath, install, session=None):
     game_dir = install.game_dir()
     natives_dir = config.natives_folder(version["id"])
     game_dir.mkdir(parents=True, exist_ok=True)
+    install.alert_file().unlink(missing_ok=True)
     natives_dir.mkdir(parents=True, exist_ok=True)
 
     values = {
