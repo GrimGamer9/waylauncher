@@ -3,6 +3,7 @@ import uuid
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from PIL import Image, ImageOps 
+import shutil
 
 from . import config
 from .globals import Global
@@ -56,6 +57,9 @@ class Install:
         image = Image.open(source_path).convert("RGBA")
         image = ImageOps.fit(image, (96, 96))
         image.save(self.icon_file(), optimize=True)
+
+    def delete(self) -> None:
+        shutil.rmtree(self.folder())
 
 def load_all():
     installs = []

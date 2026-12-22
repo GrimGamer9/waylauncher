@@ -23,7 +23,7 @@ THEME_FONT = ("Helvetica", 10)
 
 
 def apply_theme(root):
-    """Apply the project theme as defaults; per-widget options override these."""
+# global theme
     root.configure(bg=THEME_BG)
     root.option_add("*background", THEME_BG)
     root.option_add("*foreground", THEME_FG)
@@ -235,7 +235,20 @@ class Application:
             self.refresh_grid()
             window.destroy()
 
-        tk.Button(window, text="Save", command=save).place(x=115, y=210, width=110, height=30)
+        def delete():
+            confirm = messagebox.askyesno("WayLauncher", f"Are you sure you want to delete {install.name}?", icon="warning", parent=window)
+            if not confirm:
+                return
+            try:
+                install.delete()
+            except OSError:
+                messagebox.showerror("WayLauncher", f"Could not delete {install.name}, Is it still running?", parent=window)
+                return
+            self.refresh_grid()
+            window.destroy()
+            
+        tk.Button(window, text="DELETE", command=delete, bg="#d9534f").place(x=80, y=210, width=85, height=30)
+        tk.Button(window, text="Save", command=save).place(x=175, y=210, width=85, height=30)
 
     def update_scroll_region(self, event):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
@@ -327,17 +340,17 @@ class Application:
         self.root.after(100, self.check_messages)
 
     def install_and_launch(self, install):
-        # Runs in the worker thread, only talks to the window through self.messages
+        # Runs in worker thread, to give high performance
         try:
             version, java_path, classpath = game.prepare(install.game_ver, self.report_progress)
-            # tokens only last a day, this stops that from breaking the launcher
+            # microsoft tokens suck ass, so this makes them not suck ass
             self.messages.put(("status", "Signing in..."))
             session = auth.get_session()
             self.messages.put(("status", f"Minecraft {version['id']} is running"))
             runner.launch(version, java_path, classpath, install, session)
             self.messages.put(("done", None))
         except Exception as error:
-            # anything at all, otherwise the thread dies and the buttons stay greyed out
+            # anything at all, otherwise the thread fucking dies and the buttons stay dead
             self.messages.put(("error", str(error)))
 
     def report_progress(self, message, done, total):
@@ -359,7 +372,6 @@ class Application:
                 self.status.config(text=data)
                 self.progress.config(value=0)
             elif kind == "code":
-                # The person has to type this code in at Microsoft's page
                 self.root.clipboard_clear()
                 self.root.clipboard_append(data["user_code"])
                 self.status.config(text=f"Enter code {data['user_code']} at {data['verification_uri']}")
