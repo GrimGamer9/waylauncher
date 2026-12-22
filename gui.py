@@ -11,10 +11,9 @@ from PIL import Image, ImageOps, ImageTk
 from launcher import auth, game, minecraft, runner, config
 from launcher.installation import load_all, create_install
 
-
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
-
+# my name is grim and i suck at coding
 THEME_BG = "#e2b3ff"
 THEME_FG = "#1a1a1a"
 THEME_ACCENT = "#2a7de1"
