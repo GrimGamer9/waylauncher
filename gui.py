@@ -319,10 +319,14 @@ class Application:
             try:
                 updater.apply_update(data)
             except Exception as error:
+                self.progress.stop()
+                self.progress.config(mode="determinate", value=0)
                 messagebox.showerror("WayLauncher", f"Couldn't start the installer: {error}")
             return
         
         if kind == "failed":
+            self.progress.stop()
+            self.progress.config(mode="determinate", value=0)
             if manual:
                 messagebox.showerror("WayLauncher", f"Couldn't check for updates: {data}")
         elif data is None:
@@ -332,6 +336,8 @@ class Application:
             version, url, size = data
             if messagebox.askyesno("WayLauncher", f"Version {version} is available. Update now?"):
                 self.status.config(text="Downloading update...")
+                self.progress.config(mode="indeterminate")
+                self.progress.start(10)
                 threading.Thread(target=self.download_worker, args=(version, url, size), daemon=True).start()
                 self.root.after(200, self.poll_update)
 
