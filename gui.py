@@ -147,8 +147,9 @@ class Application:
                      command=lambda install=install: self.launch(install))
         play.pack(side="left", padx=2)
         self.play_buttons.append(play)
-
-        tk.Button(buttons, image=self.mods_icon, width=20, height=20).pack(side="left", padx=2, fill="y")
+        def modsnotdone():
+            messagebox.showerror("WayLauncher", "Mods have not been implemented yet.")
+        tk.Button(buttons, image=self.mods_icon, command=modsnotdone, width=20, height=20).pack(side="left", padx=2, fill="y")
 
         name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
         name.pack(expand=True)
