@@ -33,7 +33,7 @@ git clone https://github.com/GrimGamer9/waylauncher
 ```
 in a terminal with Git installed to clone the repository, 
 
-Then from there, with Python installed on your system, run
+Then from there, with Python installed on your system, from the root directory of the clone, run
 ```
 py gui.py
 ```
