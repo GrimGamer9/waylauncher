@@ -100,8 +100,6 @@ class Application:
             messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Pre-Alpha version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to Grim\n\nThis is a incomplete build.\nAll planned release features are not yet implemented.")
             config.beta_file().touch()
 
-        messagebox.showwarning("UPDATES DO NOT WORK", "WARNING. An Update system has not yet been implemented.\nTo update your WayLauncher, you will need Grim's assistance.\n\nThis message will stop showing once the Update system has been implemented.")
-
     def show_account(self):
         account = auth.load_account()
         if account:
@@ -298,15 +296,15 @@ class Application:
     def update_worker(self, manual):
         try:
             self.update_queue.put(("checked", updater.check_for_update(), manual))
-        except DownloadError as error:
+        except Exception as error:
             self.update_queue.put(("failed", str(error), manual))
 
     def download_worker(self, version, url, size):
         try:
             path = updater.download_update(version, url, size)
-            self.update_queue.put("ready", path, False)
-        except DownloadError as error:
-            self.update_queue.put("failed", str(error), True)
+            self.update_queue.put(("ready", path, False))
+        except Exception as error:
+            self.update_queue.put(("failed", str(error), True))
 
     def poll_update(self):
         try:
@@ -316,7 +314,12 @@ class Application:
             return
         
         if kind == "ready":
-            updater.apply_update(data)
+            self.status.config(text="Starting installer...")
+            self.root.update_idletasks()
+            try:
+                updater.apply_update(data)
+            except Exception as error:
+                messagebox.showerror("WayLauncher", f"Couldn't start the installer: {error}")
             return
         
         if kind == "failed":
