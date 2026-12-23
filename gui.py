@@ -10,9 +10,10 @@ from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageOps, ImageTk
 import subprocess
 
-from launcher import auth, game, minecraft, runner, config
+from launcher import auth, game, minecraft, runner, config, updater
 from launcher.globals import Global
 from launcher.installation import load_all, create_install
+from launcher.downloader import DownloadError
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
@@ -44,7 +45,7 @@ def apply_theme(root):
     style.configure(".", background=THEME_BG, foreground=THEME_FG, fieldbackground=THEME_FIELD_BG, font=THEME_FONT)
     style.configure("Green.Horizontal.TProgressbar", background="#2ecc40")
 
-windowtitle = "WayLauncher Pre-Alpha 1.0 - NOUPDMODEL"
+windowtitle = f"WayLauncher Pre-Alpha {config.APP_VERSION}"
 
 class Application:
     def __init__(self, root):
@@ -91,6 +92,9 @@ class Application:
 
         self.show_account()
         self.refresh_grid()
+
+        if updater.can_updatealone():
+            self.update_check()
 
         if not config.beta_file().exists():
             messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Pre-Alpha version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to Grim\n\nThis is a incomplete build.\nAll planned release features are not yet implemented.")
@@ -285,6 +289,48 @@ class Application:
 
     def on_mousewheel(self, event):
         self.canvas.yview_scroll(int(-event.delta / 120), "units")
+
+    def update_check(self, manual=False):
+        self.update_queue = queue.Queue()
+        threading.Thread(target=self.update_worker, args=(manual,), daemon=True).start()
+        self.root.after(200, self.poll_update)
+
+    def update_worker(self, manual):
+        try:
+            self.update_queue.put(("checked", updater.check_for_update(), manual))
+        except DownloadError as error:
+            self.update_queue.put(("failed", str(error), manual))
+
+    def download_worker(self, version, url, size):
+        try:
+            path = updater.download_update(version, url, size)
+            self.update_queue.put("ready", path, False)
+        except DownloadError as error:
+            self.update_queue.put("failed", str(error), True)
+
+    def poll_update(self):
+        try:
+            kind, data, manual = self.update_queue.get_nowait()
+        except queue.Empty:
+            self.root.after(200, self.poll_update)
+            return
+        
+        if kind == "ready":
+            updater.apply_update(data)
+            return
+        
+        if kind == "failed":
+            if manual:
+                messagebox.showerror("WayLauncher", f"Couldn't check for updates: {data}")
+        elif data is None:
+            if manual:
+                messagebox.showinfo("WayLauncher", "You're on the latest version.")
+        else:
+            version, url, size = data
+            if messagebox.askyesno("WayLauncher", f"Version {version} is available. Update now?"):
+                self.status.config(text="Downloading update...")
+                threading.Thread(target=self.download_worker, args=(version, url, size), daemon=True).start()
+                self.root.after(200, self.poll_update)
 
     def lock_buttons(self):
         for button in (self.w_sign_in, *self.play_buttons):

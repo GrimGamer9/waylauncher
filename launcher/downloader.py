@@ -43,9 +43,7 @@ def move_into_place(partial, path):
 
 
 def download(url, path, sha1, size):
-    # Files only get moved into place after their hash checked out, so a
-    # matching size is enough here.
-    if path.is_file() and path.stat().st_size == size:
+    if size and path.is_file() and path.stat().st_size == size:
         return
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +56,7 @@ def download(url, path, sha1, size):
                 with partial.open("wb") as file:
                     while chunk := response.read(65536):
                         file.write(chunk)
-            if sha1_of(partial) != sha1:
+            if sha1 and sha1_of(partial) != sha1:
                 raise OSError("hash mismatch")
             move_into_place(partial, path)
             return
