@@ -44,11 +44,12 @@ def apply_theme(root):
     style.configure(".", background=THEME_BG, foreground=THEME_FG, fieldbackground=THEME_FIELD_BG, font=THEME_FONT)
     style.configure("Green.Horizontal.TProgressbar", background="#2ecc40")
 
+windowtitle = "WayLauncher Pre-Alpha 1.0 - NOUPDMODEL"
 
 class Application:
     def __init__(self, root):
         self.root = root
-        root.title("WayLauncher")
+        root.title(windowtitle)
         root.geometry("680x580")
         root.resizable(False, False)
         apply_theme(root)
@@ -148,7 +149,7 @@ class Application:
         play.pack(side="left", padx=2)
         self.play_buttons.append(play)
         def modsnotdone():
-            messagebox.showerror("WayLauncher", "Mods have not been implemented yet.")
+            messagebox.showerror(f"{windowtitle}", "Mods have not been implemented yet.")
         tk.Button(buttons, image=self.mods_icon, command=modsnotdone, width=20, height=20).pack(side="left", padx=2, fill="y")
 
         name = tk.Label(card, text=install.name[:14], bg=THEME_FIELD_BG)
@@ -197,7 +198,7 @@ class Application:
             if show_preview(path):
                 pending_icon["path"] = path
             else:
-                messagebox.showerror("WayLauncher", "Couldn't open that image.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "Couldn't open that image.", parent=window)
 
         tk.Button(window, text="Choose image...", command=pick_icon).place(x=160, y=60, width=130, height=30)
 
@@ -216,31 +217,31 @@ class Application:
         def save():
             new_name = name_entry.get().strip()
             if not new_name:
-                messagebox.showerror("WayLauncher", "Give your installation a name.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "Give your installation a name.", parent=window)
                 return
             if new_name != install.name and new_name in self.installs:
-                messagebox.showerror("WayLauncher", "Name taken! Please pick something else.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "Name taken! Please pick something else.", parent=window)
                 return
             
             new_ram = ram_entry.get().strip().upper()
             if new_ram == "" or new_ram == Global.install_ram:
                 new_ram = None
             elif not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
-                messagebox.showerror("WayLauncher", "RAM should look like 4G or 2048M.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "RAM should look like 4G or 2048M.", parent=window)
                 return
             
             new_java = java_entry.get().strip()
             if new_java == "" or new_java == Global.install_java:
                 new_java = None
             elif not Path(new_java).is_file():
-                messagebox.showerror("WayLauncher", "That Java file doesn't exist.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "That Java file doesn't exist.", parent=window)
                 return
 
             if pending_icon["path"]:
                 try:
                     install.set_icon(pending_icon["path"])
                 except OSError:
-                    messagebox.showerror("WayLauncher", "Couldn't save that icon.", parent=window)
+                    messagebox.showerror(f"{windowtitle}", "Couldn't save that icon.", parent=window)
                     return
             
             install.name = new_name
@@ -251,13 +252,13 @@ class Application:
             window.destroy()
 
         def delete():
-            confirm = messagebox.askyesno("WayLauncher", f"Are you sure you want to delete {install.name}?", icon="warning", parent=window)
+            confirm = messagebox.askyesno(f"{windowtitle}", f"Are you sure you want to delete {install.name}?", icon="warning", parent=window)
             if not confirm:
                 return
             try:
                 install.delete()
             except OSError:
-                messagebox.showerror("WayLauncher", f"Could not delete {install.name}, Is it still running?", parent=window)
+                messagebox.showerror(f"{windowtitle}", f"Could not delete {install.name}, Is it still running?", parent=window)
                 return
             self.refresh_grid()
             window.destroy()
@@ -352,10 +353,10 @@ class Application:
         def create():
             name = name_entry.get().strip()
             if not name:
-                messagebox.showerror("WayLauncher", "Give your installation a name.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "Give your installation a name.", parent=window)
                 return
             if name in self.installs:
-                messagebox.showerror("WayLauncher", "Name taken! Please pick something else.", parent=window)
+                messagebox.showerror(f"{windowtitle}", "Name taken! Please pick something else.", parent=window)
                 return
             create_install(name, version_var.get())
             self.refresh_grid()
@@ -417,7 +418,7 @@ class Application:
             elif kind == "error":
                 self.status.config(text="Something went wrong")
                 self.progress.config(value=0)
-                messagebox.showerror("WayLauncher", data)
+                messagebox.showerror(f"{windowtitle}", data)
                 finished = True
 
         if finished:
