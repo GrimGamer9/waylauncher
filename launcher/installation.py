@@ -22,13 +22,8 @@ class Install:
 
     def get_ram(self) -> str:
         if self.install_ram is None:
-            return Global().install_ram
+            return Global.load().install_ram
         return self.install_ram
-
-    def get_java(self) -> str:
-        if self.install_java is None:
-            return Global().install_java
-        return self.install_java
 
     def folder(self) -> Path:
         return library / self.install_id
@@ -48,8 +43,6 @@ class Install:
             self.alert_file().touch()
         with open(self.info_file(), "w") as f:
             json.dump(asdict(self), f, indent=4)
-        
-        
 
     @classmethod
     def load(cls, path):
@@ -67,6 +60,11 @@ class Install:
 
     def delete(self) -> None:
         shutil.rmtree(self.folder())
+
+    def pickafolder(self) -> Path:
+        if self.game_dir().exists():
+            return self.game_dir()
+        return self.folder()
 
 def load_all():
     installs = []

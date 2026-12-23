@@ -4,6 +4,7 @@ import subprocess
 
 from . import config
 from .rules import allowed
+from .globals import Global
 
 
 def fill_arguments(arguments, values):
@@ -79,14 +80,14 @@ def launch(version, java_path, classpath, install, session=None):
         values["auth_access_token"] = session["access_token"]
 
     command = [
-        str(install.install_java or java_path),
+        str(install.install_java or Global.load().install_java or java_path),
         f"-Xmx{install.get_ram()}",
         *jvm_arguments(version, values),
         version["mainClass"],
         *game_arguments(version, values),
     ]
     if not session:
-        command.append("--demo")  # without a login it's the demo or nothing
+        command.append("--demo")  # without a login it's nerf or nothing.. i mean demo
 
     print(f"Starting Minecraft {version['id']}...")
     subprocess.run(command, cwd=game_dir)

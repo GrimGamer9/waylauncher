@@ -1,7 +1,25 @@
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, asdict
+
 from . import config
+
+SETTINGS_FILE = config.ROOT / "settings.json"
+
 
 @dataclass
 class Global:
     install_ram: str = config.MEMORY
-    install_java: str = "C:\\Program Files\\Java\\jdk-totallylegitjava21\\bin\\java.exe"
+    install_java: str | None = None
+
+    @classmethod
+    def load(cls):
+        try:
+            with open(SETTINGS_FILE, "r") as f:
+                return cls(**json.load(f))
+        except (OSError, ValueError, TypeError):
+            return cls()
+
+    def save(self):
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(SETTINGS_FILE, "w") as f:
+            json.dump(asdict(self), f, indent=4)

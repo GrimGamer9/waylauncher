@@ -324,6 +324,9 @@ class Application:
         self.w_sign_in = BlockButton(bar, text="Sign in", command=self.on_sign_in, width=132, height=38)
         self.w_sign_in.place(x=612, y=16)
 
+        self.w_settings = BlockButton(bar, image=self.settings_icon, command=self.open_globalsettings, width=44, height=38)
+        self.w_settings.place(x=396, y=16)
+
         self.show_account()
         self.refresh_grid()
 
@@ -331,7 +334,7 @@ class Application:
             self.update_check()
 
         if not config.beta_file().exists():
-            messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Pre-Alpha version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to Grim\n\nThis is a incomplete build.\nAll planned release features are not yet implemented.")
+            messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Beta version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to the Github\n\nThis is a incomplete build.\nMost planned release features are not yet implemented.")
             config.beta_file().touch()
 
     def build_header(self, assets_folder):
@@ -354,7 +357,7 @@ class Application:
             header.create_text(383, 39, text="WayLauncher", fill="#0b0711", font=("Segoe UI", -32, "bold"))
             header.create_text(380, 36, text="WayLauncher", fill=THEME_FG, font=("Segoe UI", -32, "bold"))
 
-        header.create_text(744, 18, text=f"Pre-Alpha {config.APP_VERSION}", anchor="e",
+        header.create_text(744, 18, text=f"Beta {config.APP_VERSION}", anchor="e",
                            fill=THEME_MUTED, font=THEME_FONT)
 
     def show_account(self):
@@ -489,10 +492,11 @@ class Application:
 
         tk.Label(window, text="Java Path").place(x=20, y=165)
         java_entry = tk.Entry(window)
-        java_entry.insert(0, install.get_java())
+        java_entry.insert(0, install.install_java or "")
         java_entry.place(x=110, y=163, width=250, height=25)
+        tk.Label(window, fg=THEME_MUTED, text="Empty = automatic (recommended)").place(x=110, y=189)
 
-        tk.Label(window, fg=THEME_MUTED, text="Tryna find 'Modloader settings'? Check the Mods screen!").place(x=20, y=205)
+        tk.Label(window, fg=THEME_MUTED, text="Tryna find 'Modloader settings'? Check the Mods screen!").place(x=20, y=213)
 
         def save():
             new_name = name_entry.get().strip()
@@ -504,16 +508,14 @@ class Application:
                 return
             
             new_ram = ram_entry.get().strip().upper()
-            if new_ram == "" or new_ram == Global.install_ram:
+            if new_ram == "" or new_ram == Global.load().install_ram:
                 new_ram = None
             elif not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
                 messagebox.showerror(f"{windowtitle}", "RAM should look like 4G or 2048M.", parent=window)
                 return
             
-            new_java = java_entry.get().strip()
-            if new_java == "" or new_java == Global.install_java:
-                new_java = None
-            elif not Path(new_java).is_file():
+            new_java = java_entry.get().strip() or None
+            if new_java and not Path(new_java).is_file():
                 messagebox.showerror(f"{windowtitle}", "That Java file doesn't exist.", parent=window)
                 return
 
@@ -544,17 +546,7 @@ class Application:
             window.destroy()
 
         def opendatshit():
-            folder = install.game_dir()
-            if not folder.exists():
-                folder = install.folder()
-
-            system = config.OS_NAME
-            if system == "windows":
-                os.startfile(folder)
-            elif system == "osx": # macos
-                subprocess.run(["open", folder])
-            else:
-                subprocess.run(["xdg-open", folder])
+            self.open_folder(install.pickafolder())
 
         BlockButton(window, text="DELETE", command=delete, kind="danger", width=104, height=36).place(x=20, y=244)
         BlockButton(window, text="Open folder", command=opendatshit, width=104, height=36).place(x=138, y=244)
@@ -562,6 +554,15 @@ class Application:
 
     def update_scroll_region(self, event):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+
+    def open_folder(self, folder):
+        system = config.OS_NAME
+        if system == "windows":
+            os.startfile(folder)
+        elif system == "osx": # macos
+            subprocess.run(["open", folder])
+        else:
+            subprocess.run(["xdg-open", folder])
 
     def on_mousewheel(self, event):
         self.scroll(int(-event.delta / 120))
@@ -576,6 +577,51 @@ class Application:
         # don't scroll if everything already fits on screen
         if self.grid_frame.winfo_height() > self.canvas.winfo_height():
             self.canvas.yview_scroll(amount, "units")
+
+    def open_globalsettings(self):
+        window = make_window(self.root, "Settings", "380x300")
+        settings = Global.load()
+
+        tk.Label(window, text="Default RAM").place(x=20, y=20)
+        ram_entry = tk.Entry(window)
+        ram_entry.insert(0, settings.install_ram)
+        ram_entry.place(x=130, y=18, width=70, height=25)
+
+        tk.Label(window, text="Default Java").place(x=20, y=65)
+        java_entry = tk.Entry(window)
+        java_entry.insert(0, settings.install_java or "")
+        java_entry.place(x=130, y=63, width=230, height=25)
+        tk.Label(window, fg=THEME_MUTED, text="Empty = automatic (recommended)").place(x=130, y=89)
+
+        tk.Label(window, fg=THEME_MUTED, text=f"WayLauncher v{config.APP_VERSION}").place(x=20, y=130)
+
+        def check_updates():
+            window.destroy()
+            if not updater.can_updatealone():
+                messagebox.showinfo(windowtitle, "Updates only work in the installed app.")
+                return
+            self.update_check(manual=True)
+
+        BlockButton(window, text="Check for updates", command=check_updates, width=150, height=36).place(x=20, y=160)
+        BlockButton(window, text="Open data folder", command=lambda: self.open_folder(config.ROOT), width=150, height=36).place(x=190, y=160)
+
+        def save():
+            new_ram = ram_entry.get().strip().upper()
+            if not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
+                messagebox.showerror(f"{windowtitle}", "RAM should look like 4G or 2048M.", parent=window)
+                return
+
+            new_java = java_entry.get().strip() or None
+            if new_java and not Path(new_java).is_file():
+                messagebox.showerror(f"{windowtitle}", "That Java file doesn't exist.", parent=window)
+                return
+
+            settings.install_ram = new_ram
+            settings.install_java = new_java
+            settings.save()
+            window.destroy()
+
+        BlockButton(window, text="Save", command=save, kind="play", width=104, height=36).place(x=256, y=244)
 
     def update_check(self, manual=False):
         self.update_queue = queue.Queue()
