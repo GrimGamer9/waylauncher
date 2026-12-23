@@ -82,14 +82,16 @@ def print_progress(message, done, total):
 
 
 def download_all(message, files, progress=print_progress):
-    total = len(files)
+    total = sum(size for url, path, sha1, size in files)
+    done = 0
     progress(message, 0, total)
 
     with ThreadPoolExecutor(max_workers=config.DOWNLOAD_THREADS) as pool:
-        jobs = [pool.submit(download, *file) for file in files]
+        jobs = {pool.submit(download, *file): file[3] for file in files}
         try:
-            for done, job in enumerate(as_completed(jobs), start=1):
+            for job in as_completed(jobs):
                 job.result()
+                done += jobs[job]
                 progress(message, done, total)
         except BaseException:
             # first failure (or Ctrl+C) - don't start the rest of the queue

@@ -42,6 +42,7 @@ def apply_theme(root):
     except tk.TclError:
         pass
     style.configure(".", background=THEME_BG, foreground=THEME_FG, fieldbackground=THEME_FIELD_BG, font=THEME_FONT)
+    style.configure("Green.Horizontal.TProgressbar", background="#2ecc40")
 
 
 class Application:
@@ -78,7 +79,7 @@ class Application:
         self.status = tk.Label(root, text="Ready", anchor="w")
         self.status.place(x=10, y=475, width=660, height=20)
 
-        self.progress = ttk.Progressbar(root, maximum=1, value=0)
+        self.progress = ttk.Progressbar(root, maximum=1, value=0, style="Green.Horizontal.TProgressbar")
         self.progress.place(x=10, y=503, width=660, height=20)
 
         self.account = tk.Label(root, anchor="w")
@@ -393,7 +394,10 @@ class Application:
 
             if kind == "progress":
                 message, done, total = data
-                self.status.config(text=f"{message} ({done}/{total})")
+                done_mb = done / (1024 * 1024)
+                total_mb = total / (1024 * 1024)
+                percent = done * 100 // max(total, 1)
+                self.status.config(text=f"{message} {done_mb:.1f}/{total_mb:.1f} MB | {percent}%")
                 self.progress.config(maximum=max(total, 1), value=done)
             elif kind == "status":
                 self.status.config(text=data)
