@@ -14,3 +14,28 @@ Currently, the plans are:
 - [ ] Template modlist, Got mods you use in every pack? Make a template, and the launcher will try to find the mods for each new install, so long as you agree when it asks!
 
 <sub>* - Only for LunaHost customers, find out more at https://lunahost.uk/</sub>
+
+## Installation
+Theres two ways to install;
+
+### Official Release (Windows)
+Check the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) to find a packaged Setup File for Windows.  
+It comes bundled with updates automatically, otherwise its the same as building from source
+
+### Building from Source (Mac & Linux)
+> [!WARNING]
+> Whilst it is *usually* safe to build and run from source, it is still highly recommended to use the official setup EXE found in the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) if your OS is compatible.  
+> Mac & Linux installers will come soon.
+
+Run
+```
+git clone https://github.com/GrimGamer9/waylauncher
+```
+in a terminal with Git installed to clone the repository, 
+
+Then from there, with Python installed on your system, run
+```
+py gui.py
+```
+That will boot the app in full functioning glory  
+The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
