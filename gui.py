@@ -51,6 +51,7 @@ class Application:
         root.geometry("680x580")
         root.resizable(False, False)
         apply_theme(root)
+        assets_folder = Path(__file__).parent / "launcher" / "assets"
 
         self.messages = queue.Queue()
 
@@ -59,12 +60,11 @@ class Application:
         self.logo = tk.Label(root)
         self.logo.place(x=0, y=5, width=680, height=63)
         try:
-            self.logo_image = ImageTk.PhotoImage(Image.open(APP_DIR / "waylogo.png").resize((112, 63)))
+            self.logo_image = ImageTk.PhotoImage(Image.open(assets_folder / "waylogo.png").resize((112, 63)))
             self.logo.config(image=self.logo_image)
         except OSError:
             self.logo.config(text="WayLauncher", font=("Helvetica", 16))
 
-        assets_folder = Path(__file__).parent / "launcher" / "assets"
         self.settings_icon = tk.PhotoImage(file=assets_folder / "setico.png")
         self.mods_icon = tk.PhotoImage(file=assets_folder / "modico.png")
 
@@ -89,6 +89,12 @@ class Application:
 
         self.show_account()
         self.refresh_grid()
+
+        if not config.beta_file().exists():
+            messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Pre-Alpha version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to Grim\n\nThis is a incomplete build.\nAll planned release features are not yet implemented.")
+            config.beta_file().touch()
+
+        messagebox.showwarning("UPDATES DO NOT WORK", "WARNING. An Update system has not yet been implemented.\nTo update your WayLauncher, you will need Grim's assistance.\n\nThis message will stop showing once the Update system has been implemented.")
 
     def show_account(self):
         account = auth.load_account()

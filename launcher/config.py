@@ -1,7 +1,13 @@
 import platform
 from pathlib import Path
+import sys
 
-ROOT = Path(__file__).resolve().parent.parent / "mcdata"
+if getattr(sys, "frozen", False):
+    APP_DIR = Path(sys.executable).resolve().parent
+else:
+    APP_DIR = Path(__file__).resolve().parent.parent
+
+ROOT = APP_DIR / "mcdata"
 
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 JAVA_MANIFEST = (
@@ -24,3 +30,7 @@ DOWNLOAD_THREADS = 8
 
 def natives_folder(version_id):
     return ROOT / "natives" / version_id
+
+def beta_file() -> Path:
+    return ROOT / "beta_seen"
+        
