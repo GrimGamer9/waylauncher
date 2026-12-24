@@ -15,6 +15,7 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 UninstallDisplayIcon={app}\WayLauncher.exe
+SetupIconFile=launcher\assets\wlapp.ico
 
 [Tasks]
 Name: "startmenuicon"; Description: "Create a Start menu shortcut"; GroupDescription: "Shortcuts:"
@@ -61,6 +62,24 @@ begin
     begin
       MsgBox('WayLauncher saves its data next to the program, so it can''t live in Program Files. Please pick another folder.', mbError, MB_OK);
       Result := False;
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: String;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    DataDir := ExpandConstant('{app}\mcdata');
+    if DirExists(DataDir) and (not UninstallSilent) then
+    begin
+      if MsgBox('Also delete your WayLauncher data (worlds, installs and your account)?' + #13#10#13#10 + 'This cannot be undone.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        DelTree(DataDir, True, True, True);
+        RemoveDir(ExpandConstant('{app}'));
+      end;
     end;
   end;
 end;
