@@ -5,6 +5,7 @@ import zipfile
 from . import config
 from .downloader import DownloadError, download, download_all, get_json, print_progress
 from .rules import allowed
+from .loaders.fabric import maven_path
 
 
 def fetch_version(version_id=None):
@@ -41,9 +42,14 @@ def install_libraries(version, progress):
             path = config.ROOT / "libraries" / artifact["path"]
             files.append((artifact["url"], path, artifact["sha1"], artifact["size"]))
             classpath.append(path)
+        elif "url" in library:
+            relative = maven_path(library["name"])
+            path = config.ROOT / "libraries" / relative
+            files.append((library["url"] + relative, path, library.get("sha1"), library.get("size")))
+            classpath.append(path)
 
-        # 1.12 and older ship their natives as separate jars that have to be
-        # unpacked into a folder, they don't go on the classpath
+        # 1.12 and older ship their shit as separate jars that have to be unpacked into a folder cuz their
+        # allergic to the classpath
         classifier = library.get("natives", {}).get(config.OS_NAME)
         if classifier:
             classifier = classifier.replace("${arch}", bits)
@@ -67,7 +73,7 @@ def install_libraries(version, progress):
 
 
 def copy_virtual_assets(index_id, objects):
-    # Old versions look their sounds up by real name, not by hash
+    # old versions look their sounds up by real name, not by hash for some reason
     folder = config.ROOT / "assets" / "virtual" / index_id
     for name, item in objects.items():
         digest = item["hash"]

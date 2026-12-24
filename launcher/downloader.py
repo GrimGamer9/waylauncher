@@ -17,7 +17,7 @@ class DownloadError(Exception):
 def get_json(url):
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
+            with open_url(url) as response:
                 return json.load(response)
         except (OSError, ValueError) as error:
             if attempt == ATTEMPTS:
@@ -52,7 +52,7 @@ def download(url, path, sha1, size):
 
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
+            with open_url(url) as response:
                 with partial.open("wb") as file:
                     while chunk := response.read(65536):
                         file.write(chunk)
@@ -80,12 +80,12 @@ def print_progress(message, done, total):
 
 
 def download_all(message, files, progress=print_progress):
-    total = sum(size for url, path, sha1, size in files)
+    total = sum(size or 0 for url, path, sha1, size in files)
     done = 0
     progress(message, 0, total)
 
     with ThreadPoolExecutor(max_workers=config.DOWNLOAD_THREADS) as pool:
-        jobs = {pool.submit(download, *file): file[3] for file in files}
+        jobs = {pool.submit(download, *file): file[3] or 0 for file in files}
         try:
             for job in as_completed(jobs):
                 job.result()
@@ -95,3 +95,7 @@ def download_all(message, files, progress=print_progress):
             # first failure (or Ctrl+C) - don't start the rest of the queue
             pool.shutdown(wait=False, cancel_futures=True)
             raise
+
+def open_url(url):
+    request = urllib.request.Request(url, headers={"User-Agent": config.USER_AGENT})
+    return urllib.request.urlopen(request, timeout=TIMEOUT)

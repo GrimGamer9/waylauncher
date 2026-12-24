@@ -16,9 +16,9 @@ class Install:
     install_id: str 
     game_ver: str 
     name: str 
+    loader: str = "vanilla"
     install_ram: str | None = None
     install_java: str | None = None
-    loader: str = "vanilla"
 
     def get_ram(self) -> str:
         if self.install_ram is None:
@@ -55,7 +55,7 @@ class Install:
 
     def set_icon(self, source_path) -> None:
         image = Image.open(source_path).convert("RGBA")
-        image = ImageOps.fit(image, (96, 96))
+        image = ImageOps.fit(image, (104, 104))
         image.save(self.icon_file(), optimize=True)
 
     def delete(self) -> None:
@@ -72,7 +72,7 @@ def load_all():
         installs.append(Install.load(file))
     return installs
 
-def create_install(name, game_ver):
-    install = Install(str(uuid.uuid4()), game_ver, name)
+def create_install(name, game_ver, loader):
+    install = Install(str(uuid.uuid4()), game_ver, name, loader)
     install.save()
     return install

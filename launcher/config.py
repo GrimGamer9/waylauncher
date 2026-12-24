@@ -18,6 +18,8 @@ JAVA_MANIFEST = (
 )
 ASSET_URL = "https://resources.download.minecraft.net"
 
+USER_AGENT = f"GrimGamer9/waylauncher/{APP_VERSION}"
+
 # None on anything Mojang doesn't make Java for, java.platform_key() complains about it
 OS_NAME = {"Windows": "windows", "Darwin": "osx", "Linux": "linux"}.get(platform.system())
 ARCH = platform.machine().lower()
