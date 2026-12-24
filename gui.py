@@ -138,22 +138,33 @@ class Application:
 
         try:
             image = Image.open(install.icon_file()).convert("RGBA")
-            image = ImageOps.fit(image, (64, 64))
+            image = ImageOps.fit(image, (104, 104))
         except OSError:
             image = block_icon(install.name)
         icon = tk.Label(card, bg=THEME_PANEL, bd=0)
         icon.image = ImageTk.PhotoImage(image)
         icon.config(image=icon.image)
-        icon.pack(pady=(14, 8))
+        icon.pack(pady=(12, 0))
+
+        buttons = tk.Frame(card, bg=THEME_PANEL)
+        buttons.pack(side="bottom", pady=(0, 4))
+
+        text = tk.Frame(card, bg=THEME_PANEL)
+        text.pack(expand=True, fill="x", pady=(0, 2))
 
         short = install.name
         if len(short) > 15:
             short = short[:14] + "..."
-        tk.Label(card, text=short, bg=THEME_PANEL, font=THEME_BOLD).pack()
-        tk.Label(card, text=install.game_ver, bg=THEME_PANEL, fg=THEME_MUTED).pack()
 
-        buttons = tk.Frame(card, bg=THEME_PANEL)
-        buttons.pack(side="bottom", pady=8)
+        name_row = tk.Frame(text, height=17, bg=THEME_PANEL)
+        name_row.pack(fill="x")
+        name_row.pack_propagate(False)
+        tk.Label(name_row, text=short, bg=THEME_PANEL, font=THEME_BOLD, pady=0).pack()
+
+        version_row = tk.Frame(text, height=18, bg=THEME_PANEL)
+        version_row.pack(fill="x")
+        version_row.pack_propagate(False)
+        tk.Label(version_row, text=f"{install.game_ver} | {install.loader.capitalize()}", bg=THEME_PANEL, fg=THEME_MUTED, bd=0, pady=0).pack()
 
         BlockButton(buttons, image=self.settings_icon, width=30,
                     command=lambda install=install: open_installsettings(self, install)).pack(side="left", padx=1)
@@ -325,9 +336,13 @@ class Application:
         name_entry = tk.Entry(window)
         name_entry.place(x=90, y=20, width=210, height=25)
 
-        tk.Label(window, text="Version").place(x=20, y=60)
+        tk.Label(window, text="Version").place(x=20, y=55)
         version_var = tk.StringVar(value=versions[0])
-        ttk.Combobox(window, textvariable=version_var, values=versions, state="readonly").place(x=90, y=57, width=210, height=30)
+        ttk.Combobox(window, textvariable=version_var, values=versions, state="readonly").place(x=90, y=52, width=210, height=30)
+        
+        tk.Label(window, text="Loader").place(x=20, y=92)
+        loader = tk.StringVar(value="vanilla")
+        ttk.Combobox(window, textvariable=loader, values=["vanilla", "fabric"], state="readonly").place(x=90, y=90, width=210, height=30)
         def create():
             name = name_entry.get().strip()
             if not name:
@@ -336,11 +351,11 @@ class Application:
             if name in self.installs:
                 messagebox.showerror(f"{windowtitle}", "Name taken! Please pick something else.", parent=window)
                 return
-            create_install(name, version_var.get())
+            create_install(name, version_var.get(), loader.get())
             self.refresh_grid()
             window.destroy()
 
-        BlockButton(window, text="Create", command=create, kind="play", height=36).place(x=90, y=112)
+        BlockButton(window, text="Create", command=create, kind="play", height=36).place(x=90, y=130)
 
     def launch(self, install):
         self.lock_buttons()
@@ -350,7 +365,7 @@ class Application:
     def install_and_launch(self, install):
         # Runs in worker thread, to give high performance
         try:
-            version, java_path, classpath = game.prepare(install.game_ver, self.report_progress)
+            version, java_path, classpath = game.prepare(install.game_ver, self.report_progress, install.loader)
             # microsoft tokens suck ass, so this makes them not suck ass
             self.messages.put(("status", "Signing in..."))
             session = auth.get_session()

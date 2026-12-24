@@ -222,7 +222,7 @@ def block_icon(name):
             image.putpixel((x, y), (red, green, blue))
 
     # NEAREST keeps the pixels not shit
-    return image.resize((64, 64), Image.NEAREST)
+    return image.resize((104, 104), Image.NEAREST)
 
 
 def make_window(parent, title, size):
