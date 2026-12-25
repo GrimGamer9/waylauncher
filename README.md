@@ -21,6 +21,8 @@ Theres two ways to install;
 ### Official Release (Windows)
 Check the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) to find a packaged Setup File for Windows.  
 It comes bundled with updates automatically, otherwise its the same as building from source
+> Windows may show "Windows protected your PC" because WayLauncher isn't code-signed yet.
+> If you downloaded it from this repo's Releases page, click More info, then Run anyway.
 
 ### Building from Source (Mac & Linux)
 > [!WARNING]
