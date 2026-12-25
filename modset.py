@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import messagebox
 from pathlib import Path
+import threading
+import queue
 
 from launcher import config, updater
 from launcher.modrinth import search, best_version, download_mod, get_version
@@ -30,8 +32,7 @@ def open_modset(app, install):
     def do_install(mod):
         needed = best_version(mod["project_id"], install.game_ver, install.loader)
         if not needed:
-            messagebox.showerror(f"{windowtitle}", "There is no compatible version for this install.", parent=window)
-            return
+            raise ValueError("There is no compatible version for this install.")
         install_version(needed)
 
     def install_version(version):
@@ -43,17 +44,51 @@ def open_modset(app, install):
                     do_install(dep)
         download_mod(install, version)
 
+    def install_worker(mod, install_queue):
+        try:
+            do_install(mod)
+            install_queue.put("done")
+        except Exception as error:
+            install_queue.put(str(error))
+
+    def poll_install(install_queue):
+        if install_queue.empty():
+            window.after(200, poll_install, install_queue)
+            return
+        message = install_queue.get()
+        if message == "done":
+            messagebox.showinfo(f"{windowtitle}", "Mod installed!", parent=window)
+        else:
+            messagebox.showerror(f"{windowtitle}", message, parent=window)
+
+    def start_install(mod):
+        install_queue = queue.Queue()
+        threading.Thread(target=install_worker, args=(mod, install_queue), daemon=True).start()
+        window.after(200, poll_install, install_queue)
+
     search_box = tk.Entry(right)
     search_box.pack(fill="x")
-    def do_search():
-        results = search(search_box.get(), install.game_ver, install.loader)
+
+    def search_worker(text, search_queue):
+        search_queue.put(search(text, install.game_ver, install.loader))
+
+    def poll_search(search_queue):
+        if search_queue.empty():
+            window.after(200, poll_search, search_queue)
+            return
+        results = search_queue.get()
         for widget in results_box.winfo_children():
             widget.destroy()
         for mod in results[:12]:
             row = tk.Frame(results_box)
             row.pack(fill="x")
             tk.Label(row, text=mod["title"]).pack(side="left", padx=5)
-            BlockButton(row, text="Install", command=lambda m=mod: do_install(m), width=60).pack(side="right")
+            BlockButton(row, text="Install", command=lambda m=mod: start_install(m), width=60).pack(side="right")
+
+    def do_search():
+        search_queue = queue.Queue()
+        threading.Thread(target=search_worker, args=(search_box.get(), search_queue), daemon=True).start()
+        window.after(200, poll_search, search_queue)
 
     BlockButton(right, text="Search", command=do_search, width=60).pack(anchor="w")
 
