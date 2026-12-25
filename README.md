@@ -19,7 +19,7 @@ Currently, the plans are:
 Theres two ways to install;
 
 ### Official Release (Windows & Linux)
-Check the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) to find a packaged Setup File for Windows.  
+Check the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) to find a packaged Setup File for Windows, and a packaged tar.gz for Linux.  
 It comes bundled with updates automatically, otherwise its the same as building from source
 > [!NOTE]
 > Windows may show "Windows protected your PC" because WayLauncher isn't code-signed yet.
