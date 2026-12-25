@@ -29,7 +29,11 @@ class Application:
         root.resizable(False, False)
         apply_theme(root)
         assets_folder = Path(__file__).parent / "launcher" / "assets"
-        root.iconbitmap(default=str(assets_folder / "wlapp.ico"))
+        if config.OS_NAME == "windows":
+            root.iconbitmap(default=str(assets_folder / "wlapp.ico"))
+        else:
+            self.icon = ImageTk.PhotoImage(Image.open(assets_folder / "wlapp.ico"))
+            root.iconphoto(True, self.icon)
 
         self.messages = queue.Queue()
 
@@ -243,14 +247,14 @@ class Application:
             return
         
         if kind == "ready":
-            self.status.config(text="Starting installer...")
+            self.status.config(text="Installing update...")
             self.root.update_idletasks()
             try:
                 updater.apply_update(data)
             except Exception as error:
                 self.progress.stop()
                 self.progress.config(mode="determinate", value=0)
-                messagebox.showerror("WayLauncher", f"Couldn't start the installer: {error}")
+                messagebox.showerror("WayLauncher", f"Couldn't install the update: {error}")
             return
         
         if kind == "failed":
