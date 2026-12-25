@@ -19,6 +19,7 @@ class Install:
     loader: str = "vanilla"
     install_ram: str | None = None
     install_java: str | None = None
+    show_console: bool = False
 
     def get_ram(self) -> str:
         if self.install_ram is None:

@@ -90,4 +90,5 @@ def launch(version, java_path, classpath, install, session=None):
         command.append("--demo")  # without a login it's nerf or nothing.. i mean demo
 
     print(f"Starting Minecraft {version['id']}...")
-    subprocess.run(command, cwd=game_dir)
+    flag = "CREATE_NEW_CONSOLE" if install.show_console else "CREATE_NO_WINDOW"
+    subprocess.run(command, cwd=game_dir, creationflags=getattr(subprocess, flag, 0))

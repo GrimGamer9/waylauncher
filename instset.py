@@ -8,7 +8,7 @@ from ui import THEME_FIELD_BG, THEME_MUTED, BlockButton, block_icon, make_window
 
 
 def open_installsettings(app, install):
-    window = make_window(app.root, f"{install.name} Settings", "380x300")
+    window = make_window(app.root, f"{install.name} Settings", "380x330")
 
     tk.Label(window, text="Name").place(x=20, y=20)
     name_entry = tk.Entry(window)
@@ -65,6 +65,10 @@ def open_installsettings(app, install):
 
     tk.Label(window, fg=THEME_MUTED, text="Tryna find 'Modloader settings'? Check the Mods screen!").place(x=20, y=213)
 
+    console_var = tk.BooleanVar(value=install.show_console)
+    tk.Checkbutton(window, text="Show terminal while playing", variable=console_var,
+                   selectcolor=THEME_FIELD_BG).place(x=20, y=240)
+    
     def save():
         new_name = name_entry.get().strip()
         if not new_name:
@@ -96,6 +100,7 @@ def open_installsettings(app, install):
         install.name = new_name
         install.install_ram = new_ram
         install.install_java = new_java
+        install.show_console = console_var.get()
         install.save()
         app.refresh_grid()
         window.destroy()
@@ -115,6 +120,6 @@ def open_installsettings(app, install):
     def opendatshit():
         app.open_folder(install.pickafolder())
 
-    BlockButton(window, text="DELETE", command=delete, kind="danger", width=104, height=36).place(x=20, y=244)
-    BlockButton(window, text="Open folder", command=opendatshit, width=104, height=36).place(x=138, y=244)
-    BlockButton(window, text="Save", command=save, kind="play", width=104, height=36).place(x=256, y=244)
+    BlockButton(window, text="DELETE", command=delete, kind="danger", width=104, height=36).place(x=20, y=274)
+    BlockButton(window, text="Open folder", command=opendatshit, width=104, height=36).place(x=138, y=274)
+    BlockButton(window, text="Save", command=save, kind="play", width=104, height=36).place(x=256, y=274)
