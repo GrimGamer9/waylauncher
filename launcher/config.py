@@ -25,6 +25,7 @@ OS_NAME = {"Windows": "windows", "Darwin": "osx", "Linux": "linux"}.get(platform
 ARCH = platform.machine().lower()
 
 MEMORY = "4G"
+LOADERS = ["fabric"]
 
 # From the Azure app registration. It's public, not a secret.
 CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"

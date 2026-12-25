@@ -1,16 +1,28 @@
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 from pathlib import Path
 import threading
 import queue
 
 from launcher import config, updater
-from launcher.modrinth import search, best_version, download_mod, get_version
+from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod
 from ui import THEME_MUTED, BlockButton, make_window, windowtitle
 
 def open_modset(app, install):
     if install.loader == "vanilla":
-        messagebox.showerror(f"{windowtitle}", "This is a Vanilla install! Install a mod loader?", parent=app.root)
+        picker = make_window(app.root, "Add a mod loader", "300x130")
+        tk.Label(picker, text="Pick a loader to use mods:").pack(pady=8)
+        choice = tk.StringVar(value=config.LOADERS[0])
+        ttk.Combobox(picker, textvariable=choice, values=config.LOADERS, state="readonly").pack()
+
+        def confirm():
+            install.loader = choice.get()
+            install.save()
+            app.refresh_grid()
+            picker.destroy()
+            open_modset(app, install)
+
+        BlockButton(picker, text="Confirm", command=confirm, kind="play").pack(pady=10)
         return
     window = make_window(app.root, f"{install.name} Mod Settings", "680x500")
     
@@ -35,6 +47,7 @@ def open_modset(app, install):
             if answer:
                 try:
                     file.unlink()
+                    forget_mod(install, file.name)
                 except OSError:
                     messagebox.showerror(f"{windowtitle}", "Couldn't even touch the file, you still got the game open?", parent=window)
                 refresh_mods()
@@ -71,12 +84,11 @@ def open_modset(app, install):
 
     def poll_install(install_queue, button):
         if install_queue.empty():
-            window.after(200, poll_install, install_queue)
+            window.after(200, poll_install, install_queue, button)
             return
         message = install_queue.get()
         refresh_mods()
         if message == "done":
-            messagebox.showinfo(f"{windowtitle}", "Mod installed!", parent=window)
             if button.winfo_exists():
                 button.config(text="Done")
             search_button.config(state="enabled")
@@ -87,9 +99,9 @@ def open_modset(app, install):
             search_button.config(state="enabled")
 
     def start_install(mod, button):
-        search_button.config(state="disabled")
         if search_button.state == "disabled":
             return
+        search_button.config(state="disabled")
         button.config(text="Wait...", state="disabled")
         install_queue = queue.Queue()
         threading.Thread(target=install_worker, args=(mod, install_queue), daemon=True).start()
@@ -99,13 +111,19 @@ def open_modset(app, install):
     search_box.pack(fill="x")
 
     def search_worker(text, search_queue):
-        search_queue.put(search(text, install.game_ver, install.loader))
+        try:            
+            search_queue.put(search(text, install.game_ver, install.loader))
+        except Exception as error:
+            search_queue.put(str(error))
 
     def poll_search(search_queue):
         if search_queue.empty():
             window.after(200, poll_search, search_queue)
             return
         results = search_queue.get()
+        if isinstance(results, str):
+            messagebox.showerror(f"{windowtitle}", "Search failed, Check your internet and try again", parent=window)
+            return
         for widget in results_box.winfo_children():
             widget.destroy()
         for mod in results[:12]:

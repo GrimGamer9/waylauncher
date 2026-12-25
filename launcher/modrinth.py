@@ -34,5 +34,31 @@ def download_mod(install, version):
 
     path = install.game_dir() / "mods" / chosen["filename"]
     download(chosen["url"], path, chosen["hashes"]["sha1"], chosen["size"])
+    record_mod(install, version, chosen["filename"])
     return path
-        
+
+def load_record(install):
+    path = install.folder() / "mods.json"
+    if not path.is_file():
+        return {}
+    with open(path, "r") as f:
+        return json.load(f)
+
+def save_record(install, record):
+    path = install.folder() / "mods.json"
+    with open(path, "w") as f:
+        json.dump(record, f, indent=4)
+
+def record_mod(install, version, filename):
+    record = load_record(install)
+    version_id = version["id"]
+    project_id = version["project_id"]
+    record[project_id] = {"version_id": version_id, "filename": filename}
+    save_record(install, record)
+
+def forget_mod(install, filename):
+    record = load_record(install)
+    for project_id, entry in list(record.items()):
+        if entry["filename"] == filename:
+            del record[project_id]
+    save_record(install, record)
