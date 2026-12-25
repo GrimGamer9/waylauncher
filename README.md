@@ -41,3 +41,7 @@ py gui.py
 ```
 That will boot the app in full functioning glory  
 The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
+
+
+> NOT AN OFFICIAL MINECRAFT PRODUCT.  
+> NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
