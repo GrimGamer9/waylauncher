@@ -9,7 +9,7 @@ else:
 
 ROOT = APP_DIR / "mcdata"
 
-APP_VERSION =  "0.3.0"
+APP_VERSION =  "1.0.0"
 
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 JAVA_MANIFEST = (
@@ -27,7 +27,7 @@ ARCH = platform.machine().lower()
 MEMORY = "4G"
 LOADERS = ["fabric", "neoforge"]
 
-# From the Azure app registration. It's public, not a secret.
+# From the app registration. It's public, not a secret.
 CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"
 ACCOUNT_FILE = ROOT / "account.json"
 DOWNLOAD_THREADS = 8
