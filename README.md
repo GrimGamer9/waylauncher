@@ -49,7 +49,7 @@ That will boot the app in full functioning glory
 The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
 
 ## Disclosure on AI usage
-AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn.  
+AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn. <sub>(Except for Tkinter, That was my personal hell)</sub>  
 AI had no contribution to the Icon art, GUI or creative design process, The code it self is 95% my code, with a small amount of AI code that was extensively looked over to make sure it was stable, usable and trustable.  
 ***AI is a tool. Not a developer nor a team member. Don't make it do your job for you.***  
   
