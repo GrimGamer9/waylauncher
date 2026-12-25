@@ -262,8 +262,10 @@ class Application:
             if manual:
                 messagebox.showinfo("WayLauncher", "You're on the latest version.")
         else:
-            version, url, size = data
-            if messagebox.askyesno("WayLauncher", f"Version {version} is available. Update now?"):
+            version, url, size, notes = data
+            if len(notes) > 500:
+                notes = notes[:500] + "..."
+            if messagebox.askyesno("WayLauncher", f"Version {version} is available.\n\n{notes}\n\nUpdate now?"):
                 self.status.config(text="Downloading update...")
                 self.progress.config(mode="indeterminate")
                 self.progress.start(10)
@@ -341,7 +343,7 @@ class Application:
         
         tk.Label(window, text="Loader").place(x=20, y=92)
         loader = tk.StringVar(value="vanilla")
-        ttk.Combobox(window, textvariable=loader, values=["vanilla", "fabric"], state="readonly").place(x=90, y=90, width=210, height=30)
+        ttk.Combobox(window, textvariable=loader, values=["vanilla"] + config.LOADERS, state="readonly").place(x=90, y=90, width=210, height=30)
         def create():
             name = name_entry.get().strip()
             if not name:
