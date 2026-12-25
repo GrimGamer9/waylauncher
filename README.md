@@ -49,10 +49,10 @@ That will boot the app in full functioning glory
 The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
 
 ## Disclosure on AI usage
-TL:DR, AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn.
-Ai had no contribution to the Icon art, GUI or creative design process, The code it self is 95% my code, with slight AI code that was extensively looked over to make sure it was stable.
-### AI is a tool. Not a developer, don't make it do your job for you.
+AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn.  
+AI had no contribution to the Icon art, GUI or creative design process, The code it self is 95% my code, with a small amount of AI code that was extensively looked over to make sure it was stable, usable and trustable.  
+***AI is a tool. Not a developer nor a team member. Don't make it do your job for you.***  
+  
 
-
-> NOT AN OFFICIAL MINECRAFT PRODUCT.  
-> NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+<sub>NOT AN OFFICIAL MINECRAFT PRODUCT.  
+NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</sub>
