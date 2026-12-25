@@ -12,13 +12,18 @@ async function findLatest() {
   }
 
   const latest = list[0];
-  const setup = latest.assets.find(function (asset) {
-    return asset.name.includes("Setup");
+  setLink(latest, "download", "WayLauncher-Setup.exe");
+  setLink(latest, "download-linux", "WayLauncher-linux-x86_64.tar.gz");
+  document.getElementById("version").textContent = "Latest version: " + latest.tag_name;
+}
+
+function setLink(release, id, fileName) {
+  const file = release.assets.find(function (asset) {
+    return asset.name === fileName;
   });
 
-  if (setup) {
-    document.getElementById("download").href = setup.browser_download_url;
-    document.getElementById("version").textContent = "Latest version: " + latest.tag_name;
+  if (file) {
+    document.getElementById(id).href = file.browser_download_url;
   }
 }
 
