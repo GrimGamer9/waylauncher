@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WayLauncher, a small Minecraft launcher</title>
+  <link rel="icon" href="images/wlapp.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <span class="name"><img src="images/wlapp.ico" alt="">WayLauncher</span>
+    <a href="https://github.com/GrimGamer9/waylauncher">GitHub</a>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>A Minecraft launcher that keeps things simple.</h1>
+      <p>I’m building WayLauncher so each way you play can have its own space, with its own version, mods and settings. It’s written in Python and it’s still growing.</p>
+      <a class="button" id="download" href="https://github.com/GrimGamer9/waylauncher/releases">Download for Windows</a>
+      <p class="small" id="version">Free, and the code is public.</p>
+    </section>
+
+    <figure class="wide">
+      <img src="images/main.png" alt="The main window with a grid of installations">
+    </figure>
+
+    <section class="feature">
+      <div>
+        <h2>Keep your installs apart</h2>
+        <p>Make one for vanilla survival, one for your modded world, one for that old version you miss. Each gets its own game folder, so they don’t trip over each other.</p>
+        <p>You can give each one a name, an icon, and its own RAM and Java settings.</p>
+      </div>
+      <figure><img src="images/settings.png" alt="The settings window for one installation"></figure>
+    </section>
+
+    <section class="feature">
+      <div>
+        <h2>Get mods without the file digging</h2>
+        <p>Search Modrinth from inside the launcher and press Install. If a mod needs another mod to work, that one gets installed too.</p>
+        <p>Fabric and NeoForge are supported.</p>
+      </div>
+      <figure><img src="images/mods.png" alt="The mods window with Modrinth search results"></figure>
+    </section>
+
+    <section>
+      <h2>The little things</h2>
+      <ul>
+        <li>Sign in with your Microsoft account.</li>
+        <li>The installer doesn’t need admin rights.</li>
+        <li>The app checks for new versions and can update itself.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Not there yet</h2>
+      <p>I still want to add CurseForge downloads, Forge, live skin changing and an easier way to set up a server. If something breaks, please <a href="https://github.com/GrimGamer9/waylauncher/issues">tell me on GitHub</a>.</p>
+      <p>Windows may warn you the first time you run the installer because it’s from a small, new project.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Disclaimer: I suck at HTML.</p>
+    <p>WayLauncher is not an official Minecraft product and is not associated with Mojang or Microsoft. You need to own Minecraft to play.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
