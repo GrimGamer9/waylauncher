@@ -18,13 +18,19 @@ Currently, the plans are:
 ## Installation
 Theres two ways to install;
 
-### Official Release (Windows)
+### Official Release (Windows & Linux)
 Check the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) to find a packaged Setup File for Windows.  
 It comes bundled with updates automatically, otherwise its the same as building from source
+> [!NOTE]
 > Windows may show "Windows protected your PC" because WayLauncher isn't code-signed yet.
 > If you downloaded it from this repo's Releases page, click More info, then Run anyway.
 
-### Building from Source (Mac & Linux)
+> [!IMPORTANT]
+> Linux is buggy, you may get a SSL Certificates error.  
+> I'm unsure how to fix that globally right now, so googles your best friend.  
+> Moment you get that working, the app should work fine
+
+### Building from Source (Mac)
 > [!WARNING]
 > Whilst it is *usually* safe to build and run from source, it is still highly recommended to use the official setup EXE found in the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) if your OS is compatible.  
 > Mac & Linux installers will come soon.
