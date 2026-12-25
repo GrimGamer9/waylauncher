@@ -29,8 +29,6 @@ class AuthError(Exception):
 
 
 def send(url, body=None, form=False, token=None):
-    """Sends one request and gives back the JSON answer, even for error codes,
-    because the login servers explain what went wrong in the body."""
     headers = {"Accept": "application/json"}
     data = None
     if form:
@@ -63,7 +61,6 @@ def start_device_login():
 
 
 def finish_device_login(device):
-    """Waits until the person has typed the code in, then returns Microsoft's tokens."""
     deadline = time.time() + device["expires_in"]
     interval = device.get("interval", 5)
 
@@ -105,7 +102,6 @@ def refresh(refresh_token):
 
 
 def minecraft_login(microsoft_token):
-    """Microsoft token -> Xbox Live -> XSTS -> Minecraft. Returns name, uuid and access_token."""
     xbox = send(XBOX_URL, {
         "Properties": {
             "AuthMethod": "RPS",
@@ -129,7 +125,7 @@ def minecraft_login(microsoft_token):
 
     login = send(MINECRAFT_URL, {"identityToken": f"XBL3.0 x={user_hash};{xsts['Token']}"})
     if "access_token" not in login:
-        # New Azure apps get a 403 here until Mojang has approved them
+        # New Azure apps get a 403 here bc mojang mean
         raise AuthError("Minecraft refused the login. If this is a new app, it needs "
                         "Mojang's approval first: https://aka.ms/mce-reviewappid")
 
@@ -163,7 +159,6 @@ def sign_out():
 
 
 def sign_in(device):
-    """The whole first-time login, after the person has been shown the code."""
     tokens = finish_device_login(device)
     session = minecraft_login(tokens["access_token"])
     save_account(tokens["refresh_token"], session["name"], session["uuid"])
@@ -171,7 +166,6 @@ def sign_in(device):
 
 
 def get_session():
-    """A fresh session for the saved account, or None when nobody is signed in."""
     account = load_account()
     if not account:
         return None

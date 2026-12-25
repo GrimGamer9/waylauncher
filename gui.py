@@ -401,7 +401,7 @@ class Application:
             elif kind == "code":
                 self.root.clipboard_clear()
                 self.root.clipboard_append(data["user_code"])
-                self.status.config(text=f"Enter code {data['user_code']} at {data['verification_uri']}")
+                self.status.config(text=f"Enter code {data['user_code']} at {data['verification_uri']}, it's copied to the clipboard.")
                 webbrowser.open(data["verification_uri"])
             elif kind == "signed_in":
                 self.status.config(text="Ready")

@@ -91,12 +91,12 @@ def open_modset(app, install):
         if message == "done":
             if button.winfo_exists():
                 button.config(text="Done")
-            search_button.config(state="enabled")
+            search_button.config(state="normal")
         else:
             messagebox.showerror(f"{windowtitle}", message, parent=window)
             if button.winfo_exists():
-                button.config(text="Install", state="enabled")
-            search_button.config(state="enabled")
+                button.config(text="Install", state="normal")
+            search_button.config(state="normal")
 
     def start_install(mod, button):
         if search_button.state == "disabled":
