@@ -23,12 +23,14 @@ def latest_release():
     return version, None, None, notes
 
 
+def parse_version(version):
+    numbers, _, beta = version.partition("-beta.")
+    parts = tuple(int(part) for part in numbers.split("."))
+    return parts, int(beta) if beta else float("inf")
+
+
 def newer(latest, current):
-    recent = tuple(int(part) for part in latest.split("."))
-    curr = tuple(int(part) for part in current.split("."))
-    if recent > curr:
-        return True
-    return False
+    return parse_version(latest) > parse_version(current)
 
 
 def check_for_update():

@@ -98,7 +98,7 @@ class Application:
             header.create_text(383, 39, text="WayLauncher", fill="#0b0711", font=("Segoe UI", -32, "bold"))
             header.create_text(380, 36, text="WayLauncher", fill=THEME_FG, font=("Segoe UI", -32, "bold"))
 
-        header.create_text(744, 18, text=f"Beta {config.APP_VERSION}", anchor="e",
+        header.create_text(744, 18, text=f"Version {config.APP_VERSION}", anchor="e",
                            fill=THEME_MUTED, font=THEME_FONT)
 
     def show_account(self):
