@@ -16,6 +16,7 @@ from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THE
                 BlockButton, XPBar, apply_theme, block_icon, make_window, windowtitle)
 from instset import open_installsettings
 from globset import open_globalsettings
+from modset import open_modset
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
@@ -174,9 +175,7 @@ class Application:
         play.pack(side="left", padx=1)
         self.play_buttons.append(play)
 
-        def modsnotdone():
-            messagebox.showerror(f"{windowtitle}", "Mods have not been implemented yet.")
-        BlockButton(buttons, image=self.mods_icon, command=modsnotdone, width=30).pack(side="left", padx=1)
+        BlockButton(buttons, image=self.mods_icon, command=lambda install=install: open_modset(self, install), width=30).pack(side="left", padx=1)
 
         def hover_on(event):
             card.config(highlightbackground=THEME_ACCENT)

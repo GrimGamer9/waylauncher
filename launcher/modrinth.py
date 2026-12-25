@@ -22,5 +22,17 @@ def best_version(project_id, game_version, loader):
         return versions[0]
     return None
 
+def get_version(version_id):
+    version = get_json(f"https://api.modrinth.com/v2/version/{version_id}")
+    return version
+
 def download_mod(install, version):
-    pass # work tomorrow
+    chosen = version["files"][0]
+    for file in version["files"]:
+        if file["primary"]:
+            chosen = file
+
+    path = install.game_dir() / "mods" / chosen["filename"]
+    download(chosen["url"], path, chosen["hashes"]["sha1"], chosen["size"])
+    return path
+        
