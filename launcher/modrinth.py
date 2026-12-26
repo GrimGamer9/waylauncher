@@ -13,8 +13,7 @@ def search(query, game_version, loader):
     return get_json(f"{API}/search?{urlencode(params)}")["hits"]
 
 def best_version(project_id, game_version, loader):
-    params = {"game_versions": json.dumps([game_version]), "loaders": json.dumps([loader])}
-    versions = get_json(f"{API}/project/{project_id}/version?{urlencode(params)}")
+    versions = get_versions(project_id, game_version, loader)
     for version in versions:
         if version["version_type"] == "release":
             return version
@@ -26,6 +25,10 @@ def get_version(version_id):
     version = get_json(f"https://api.modrinth.com/v2/version/{version_id}")
     return version
 
+def get_versions(project_id, game_version, loader):
+    params = {"game_versions": json.dumps([game_version]), "loaders": json.dumps([loader])}
+    return get_json(f"{API}/project/{project_id}/version?{urlencode(params)}")
+
 def download_mod(install, version):
     chosen = version["files"][0]
     for file in version["files"]:
@@ -34,6 +37,9 @@ def download_mod(install, version):
 
     path = install.game_dir() / "mods" / chosen["filename"]
     download(chosen["url"], path, chosen["hashes"]["sha1"], chosen["size"])
+    old = load_record(install).get(version["project_id"])
+    if old and old["filename"] != chosen["filename"]:
+        (install.game_dir() / "mods" / old["filename"]).unlink(missing_ok=True)
     record_mod(install, version, chosen["filename"])
     return path
 

@@ -7,7 +7,7 @@ import io
 from PIL import Image, ImageTk
 
 from launcher import config, updater
-from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod
+from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
@@ -29,7 +29,8 @@ def open_modset(app, install):
         BlockButton(picker, text="Confirm", command=confirm, kind="play").pack(pady=10)
         return
     window = make_window(app.root, f"{install.name} Mod Settings", "760x500")
-    
+    window.unbind_class("TCombobox", "<MouseWheel>")
+
     left = tk.Frame(window, width=240)
     left.pack(side="left", fill="y", padx=(10, 0), pady=10)
     left.pack_propagate(False)
@@ -85,9 +86,9 @@ def open_modset(app, install):
                     do_install(dep)
         download_mod(install, version)
 
-    def install_worker(mod, install_queue):
+    def install_worker(version, install_queue):
         try:
-            do_install(mod)
+            install_version(version)
             install_queue.put("done")
         except Exception as error:
             install_queue.put(str(error))
@@ -108,18 +109,46 @@ def open_modset(app, install):
                 button.config(text="Install", state="normal")
             search_button.config(state="normal")
 
-    def start_install(mod, button):
+    def start_install(mod, button, picker):
         if search_button.state == "disabled":
             return
+        index = picker.current()
+        if index == -1:
+            return
+        version = picker.versions[index]
         search_button.config(state="disabled")
         button.config(text="Wait...", state="disabled")
         install_queue = queue.Queue()
-        threading.Thread(target=install_worker, args=(mod, install_queue), daemon=True).start()
+        threading.Thread(target=install_worker, args=(version, install_queue), daemon=True).start()
         window.after(200, poll_install, install_queue, button)
 
     search_box = tk.Entry(right)
     search_box.pack(fill="x")
     search_box.bind("<Return>", lambda event: do_search())
+
+    def version_worker(project_id, version_queue):
+        try:
+            version_queue.put(get_versions(project_id, install.game_ver, install.loader))
+        except Exception:
+            version_queue.put([])
+
+    def poll_versions(version_queue, picker):
+        if not picker.winfo_exists():
+            return
+        if version_queue.empty():
+            window.after(200, poll_versions, version_queue, picker)
+            return
+        versions = version_queue.get()
+        if not versions:
+            picker.set("None found")
+            return
+        names = []
+        for version in versions:
+            name = version["version_number"].replace(f"mc{install.game_ver}-", "")
+            names.append(name)
+        picker.config(values=names)
+        picker.versions = versions
+        picker.current(0)
 
     def search_worker(text, search_queue):
         try:            
@@ -169,9 +198,20 @@ def open_modset(app, install):
             icon_box.pack(side="left", padx=6, pady=6)
             icon_box.pack_propagate(False)
 
-            button = BlockButton(card, text="Install", kind="play", width=60)
-            button.config(command=lambda m=mod, b=button: start_install(m, b))
-            button.pack(side="right", padx=6)
+            controls = tk.Frame(card, bg=THEME_PANEL)
+            controls.pack(side="right", padx=6)
+
+            picker = ttk.Combobox(controls, state="readonly", width=18)
+            picker.set("Loading...")
+            picker.pack()
+
+            version_queue = queue.Queue()
+            threading.Thread(target=version_worker, args=(mod["project_id"], version_queue), daemon=True).start()
+            window.after(200, poll_versions, version_queue, picker)
+
+            button = BlockButton(controls, text="Install", kind="play", width=60)
+            button.config(command=lambda m=mod, b=button, p=picker: start_install(m, b, p))
+            button.pack(pady=(4, 0))
 
             info = tk.Frame(card, bg=THEME_PANEL)
             info.pack(side="left", fill="x", expand=True)
@@ -183,7 +223,7 @@ def open_modset(app, install):
             desc = mod["description"]
             if len(desc) > 90:
                 desc = desc[:89] + "..."
-            tk.Label(info, text=desc, bg=THEME_PANEL, fg=THEME_MUTED, font=("Segoe UI", -11), wraplength=300, justify="left").pack(anchor="w")
+            tk.Label(info, text=desc, bg=THEME_PANEL, fg=THEME_MUTED, font=("Segoe UI", -11), wraplength=240, justify="left").pack(anchor="w")
 
             if mod["icon_url"]:
                 icon_queue = queue.Queue()
