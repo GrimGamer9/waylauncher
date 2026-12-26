@@ -3,10 +3,14 @@ from tkinter import messagebox, ttk
 from pathlib import Path
 import threading
 import queue
+import io
+from PIL import Image, ImageTk
 
 from launcher import config, updater
 from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod
-from ui import THEME_MUTED, BlockButton, make_window, windowtitle
+from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
+                scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
+from launcher.downloader import open_url
 
 def open_modset(app, install):
     if install.loader == "vanilla":
@@ -24,23 +28,25 @@ def open_modset(app, install):
 
         BlockButton(picker, text="Confirm", command=confirm, kind="play").pack(pady=10)
         return
-    window = make_window(app.root, f"{install.name} Mod Settings", "680x500")
+    window = make_window(app.root, f"{install.name} Mod Settings", "760x500")
     
-    left = tk.Frame(window)
-    left.pack(side="left", fill="both", expand=True, padx=10, pady=10)
+    left = tk.Frame(window, width=240)
+    left.pack(side="left", fill="y", padx=(10, 0), pady=10)
+    left.pack_propagate(False)
     right = tk.Frame(window)
-    right.pack(side="right", fill="both", expand=True, padx=10, pady=10)
+    right.pack(side="left", fill="both", expand=True, padx=(4, 10), pady=10)
 
     mods_folder = install.game_dir() / "mods"
     mods_folder.mkdir(parents=True, exist_ok=True)
+    mod_list = scroll_frame(left)
 
     def refresh_mods():
-        for widget in left.winfo_children():
+        for widget in mod_list.winfo_children():
             widget.destroy()
 
         installedmods = list(mods_folder.glob("*.jar"))
         if not installedmods:
-            tk.Label(left, text="No mods yet.\nInstall from the right ->").pack(anchor="w", padx=10)
+            tk.Label(mod_list, text="No mods yet.\nInstall from the right ->").pack(anchor="w", padx=10)
 
         def delete_mod(file):
             answer = messagebox.askyesno(f"{windowtitle}", f"Do you want to delete {file.name}?", parent=window)
@@ -52,11 +58,15 @@ def open_modset(app, install):
                     messagebox.showerror(f"{windowtitle}", "Couldn't even touch the file, you still got the game open?", parent=window)
                 refresh_mods()
             
-        for mod in installedmods[:12]:
-            row = tk.Frame(left)
+        for mod in installedmods:
+            row = tk.Frame(mod_list)
             row.pack(fill="x")
+
+            short = mod.name
+            if len(short) > 22:
+                short = short[:21] + "..."
             BlockButton(row, text="Delete", command=lambda f=mod: delete_mod(f), kind="danger", width=60).pack(side="right")
-            tk.Label(row, text=mod.name).pack(side="left", padx=5)
+            tk.Label(row, text=short).pack(side="left", padx=5)
 
     refresh_mods()
 
@@ -117,6 +127,29 @@ def open_modset(app, install):
         except Exception as error:
             search_queue.put(str(error))
 
+    def icon_worker(url, icon_queue):
+        try:
+            with open_url(url) as response:
+                image = Image.open(io.BytesIO(response.read())).convert("RGBA")
+            icon_queue.put(image.resize((64, 64)))
+        except Exception:
+            icon_queue.put(None)
+
+    def poll_icon(icon_queue, icon_box):
+        if not icon_box.winfo_exists():
+            return
+        if icon_queue.empty():
+            window.after(200, poll_icon, icon_queue, icon_box)
+            return
+        image = icon_queue.get()
+        if image is None:
+            tk.Label(icon_box, text="?").pack(expand=True)
+            return
+        photo = ImageTk.PhotoImage(image)
+        label = tk.Label(icon_box, image=photo, borderwidth=0)
+        label.image = photo
+        label.pack()
+
     def poll_search(search_queue):
         if search_queue.empty():
             window.after(200, poll_search, search_queue)
@@ -127,18 +160,38 @@ def open_modset(app, install):
             return
         for widget in results_box.winfo_children():
             widget.destroy()
-        for mod in results[:12]:
-            row = tk.Frame(results_box)
-            row.pack(fill="x")
+            results_box.master.yview_moveto(0)
+        for mod in results:
+            card = tk.Frame(results_box, bg=THEME_PANEL)
+            card.pack(fill="x", padx=(0, 4), pady=3)
 
-            button = BlockButton(row, text="Install", kind="play", width=60)
+            icon_box = tk.Frame(card, width=64, height=64, bg=THEME_FIELD_BG)
+            icon_box.pack(side="left", padx=6, pady=6)
+            icon_box.pack_propagate(False)
+
+            button = BlockButton(card, text="Install", kind="play", width=60)
             button.config(command=lambda m=mod, b=button: start_install(m, b))
-            button.pack(side="right")
+            button.pack(side="right", padx=6)
+
+            info = tk.Frame(card, bg=THEME_PANEL)
+            info.pack(side="left", fill="x", expand=True)
 
             short = mod["title"]
             if len(short) > 35:
                 short = short[:34] + "..."
-            tk.Label(row, text=short).pack(side="left", padx=5)
+            tk.Label(info, text=short, bg=THEME_PANEL, font=THEME_BOLD).pack(anchor="w")
+            desc = mod["description"]
+            if len(desc) > 90:
+                desc = desc[:89] + "..."
+            tk.Label(info, text=desc, bg=THEME_PANEL, fg=THEME_MUTED, font=("Segoe UI", -11), wraplength=300, justify="left").pack(anchor="w")
+
+            if mod["icon_url"]:
+                icon_queue = queue.Queue()
+                threading.Thread(target=icon_worker, args=(mod["icon_url"], icon_queue), daemon=True).start()
+                window.after(200, poll_icon, icon_queue, icon_box)
+            else:
+                tk.Label(icon_box, text="?").pack(expand=True)
+
 
     def do_search():
         
@@ -149,5 +202,4 @@ def open_modset(app, install):
     search_button = BlockButton(right, text="Search", command=do_search, width=60)
     search_button.pack(anchor="w", pady=2)
 
-    results_box = tk.Frame(right)
-    results_box.pack(fill="both", expand=True)
+    results_box = scroll_frame(right)    

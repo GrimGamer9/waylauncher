@@ -270,4 +270,39 @@ def apply_theme(root):
     style.map("Vertical.TScrollbar", background=[("disabled", THEME_PANEL), ("active", "#5b3f86")],
               arrowcolor=[("disabled", "#4a3a68")])
 
+def scroll_frame(parent):
+    canvas = tk.Canvas(parent, bg=THEME_BG, highlightthickness=0)
+    bar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+    canvas.configure(yscrollcommand=bar.set)
+    bar.pack(side="right", fill="y")
+    canvas.pack(side="left", fill="both", expand=True)
+
+    inner = tk.Frame(canvas)
+    inner_id = canvas.create_window(0, 0, window=inner, anchor="nw")
+
+    def update_region(event):
+        canvas.configure(scrollregion=canvas.bbox("all"))
+
+    def update_width(event):
+        canvas.itemconfig(inner_id, width=event.width)
+
+    def on_wheel(event):
+        if not str(event.widget).startswith(str(canvas)):
+            return
+        if inner.winfo_height() <= canvas.winfo_height():
+            return
+        if event.num == 4 or event.delta > 0:
+            canvas.yview_scroll(-1, "units")
+        else:
+            canvas.yview_scroll(1, "units")
+
+    inner.bind("<Configure>", update_region)
+    canvas.bind("<Configure>", update_width)
+    top = parent.winfo_toplevel()
+    top.bind("<MouseWheel>", on_wheel, add="+")
+    top.bind("<Button-4>", on_wheel, add="+")
+    top.bind("<Button-5>", on_wheel, add="+")
+
+    return inner
+
 windowtitle = "WayLauncher"

@@ -13,7 +13,7 @@ import subprocess
 from launcher import auth, game, minecraft, runner, config, updater
 from launcher.installation import load_all, create_install
 from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THEME_PANEL, THEME_XP,
-                BlockButton, XPBar, apply_theme, block_icon, make_window, windowtitle)
+                BlockButton, XPBar, apply_theme, block_icon, make_window, windowtitle, scroll_frame)
 from instset import open_installsettings
 from globset import open_globalsettings
 from modset import open_modset
@@ -120,21 +120,7 @@ class Application:
         holder = tk.Frame(self.root)
         holder.place(x=14, y=102, width=732, height=408)
 
-        self.canvas = tk.Canvas(holder, highlightthickness=0)
-        scrollbar = ttk.Scrollbar(holder, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-
-        scrollbar.pack(side="right", fill="y")
-        self.canvas.pack(side="left", fill="both", expand=True)
-
-        self.grid_frame = tk.Frame(self.canvas)
-        self.canvas.create_window((0, 0), window=self.grid_frame, anchor="nw")
-
-        self.grid_frame.bind("<Configure>", self.update_scroll_region)
-        self.canvas.bind_all("<MouseWheel>", self.on_mousewheel)
-        # linux uses buttons 4 and 5 for the scroll wheel
-        self.canvas.bind_all("<Button-4>", self.on_scroll_up)
-        self.canvas.bind_all("<Button-5>", self.on_scroll_down)
+        self.grid_frame = scroll_frame(holder)
 
     def build_card(self, install):
         card = tk.Frame(self.grid_frame, width=134, height=196, bg=THEME_PANEL,
@@ -195,9 +181,6 @@ class Application:
 
         return card
 
-    def update_scroll_region(self, event):
-        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
-
     def open_folder(self, folder):
         system = config.OS_NAME
         if system == "windows":
@@ -206,20 +189,6 @@ class Application:
             subprocess.run(["open", folder])
         else:
             subprocess.run(["xdg-open", folder])
-
-    def on_mousewheel(self, event):
-        self.scroll(int(-event.delta / 120))
-
-    def on_scroll_up(self, event):
-        self.scroll(-1)
-
-    def on_scroll_down(self, event):
-        self.scroll(1)
-
-    def scroll(self, amount):
-        # don't scroll if everything already fits on screen
-        if self.grid_frame.winfo_height() > self.canvas.winfo_height():
-            self.canvas.yview_scroll(amount, "units")
 
     def update_check(self, manual=False):
         self.update_queue = queue.Queue()
