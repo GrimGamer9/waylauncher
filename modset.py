@@ -7,7 +7,7 @@ import io
 from PIL import Image, ImageTk
 
 from launcher import config, updater
-from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions
+from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions, load_record
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
@@ -39,6 +39,7 @@ def open_modset(app, install):
 
     mods_folder = install.game_dir() / "mods"
     mods_folder.mkdir(parents=True, exist_ok=True)
+    tk.Label(left, text="Installed mods", font=THEME_BOLD).pack(anchor="w")
     mod_list = scroll_frame(left)
 
     def refresh_mods():
@@ -48,6 +49,10 @@ def open_modset(app, install):
         installedmods = list(mods_folder.glob("*.jar"))
         if not installedmods:
             tk.Label(mod_list, text="No mods yet.\nInstall from the right ->").pack(anchor="w", padx=10)
+
+        titles = {}
+        for entry in load_record(install).values():
+            titles[entry["filename"]] = entry.get("title")
 
         def delete_mod(file):
             answer = messagebox.askyesno(f"{windowtitle}", f"Do you want to delete {file.name}?", parent=window)
@@ -63,7 +68,7 @@ def open_modset(app, install):
             row = tk.Frame(mod_list)
             row.pack(fill="x")
 
-            short = mod.name
+            short = titles.get(mod.name) or mod.name
             if len(short) > 22:
                 short = short[:21] + "..."
             BlockButton(row, text="Delete", command=lambda f=mod: delete_mod(f), kind="danger", width=60).pack(side="right")
