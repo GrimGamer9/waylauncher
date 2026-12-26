@@ -9,7 +9,7 @@ else:
 
 ROOT = APP_DIR / "mcdata"
 
-APP_VERSION =  "0.1.0-beta.1"
+APP_VERSION =  "0.1.0-beta.2"
 
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 JAVA_MANIFEST = (
