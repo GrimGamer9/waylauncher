@@ -33,7 +33,7 @@ It comes bundled with updates automatically, otherwise its the same as building 
 ### Building from Source (Mac)
 > [!WARNING]
 > Whilst it is *usually* safe to build and run from source, it is still highly recommended to use the official setup EXE found in the [latest release](https://github.com/GrimGamer9/waylauncher/releases/latest) if your OS is compatible.  
-> Mac & Linux installers will come soon.
+> Mac installer will come soon.
 
 Run
 ```
