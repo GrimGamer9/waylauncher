@@ -131,6 +131,23 @@ def open_modset(app, install):
     search_box.pack(fill="x")
     search_box.bind("<Return>", lambda event: do_search())
 
+    normal_colour = search_box.cget("fg")
+    search_box.insert(0, "Search...")
+    search_box.config(fg=THEME_MUTED)
+
+    def clear_hint(event):
+        if search_box.cget("fg") == THEME_MUTED:
+            search_box.delete(0, "end")
+            search_box.config(fg=normal_colour)
+
+    def show_hint(event):
+        if not search_box.get():
+            search_box.insert(0, "Search...")
+            search_box.config(fg=THEME_MUTED)
+
+    search_box.bind("<FocusIn>", clear_hint)
+    search_box.bind("<FocusOut>", show_hint)
+
     def version_worker(project_id, version_queue):
         try:
             version_queue.put(get_versions(project_id, install.game_ver, install.loader))
@@ -239,8 +256,11 @@ def open_modset(app, install):
 
 
     def do_search():
+        text = search_box.get()
+        if search_box.cget("fg") == THEME_MUTED:
+            text = ""
         search_queue = queue.Queue()
-        threading.Thread(target=search_worker, args=(search_box.get(), search_queue), daemon=True).start()
+        threading.Thread(target=search_worker, args=(text, search_queue), daemon=True).start()
         window.after(200, poll_search, search_queue)
 
     search_button = BlockButton(right, text="Search", command=do_search, width=60)
