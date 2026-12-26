@@ -109,6 +109,7 @@ def open_modset(app, install):
 
     search_box = tk.Entry(right)
     search_box.pack(fill="x")
+    search_box.bind("<Return>", lambda event: do_search())
 
     def search_worker(text, search_queue):
         try:            
@@ -146,7 +147,7 @@ def open_modset(app, install):
         window.after(200, poll_search, search_queue)
 
     search_button = BlockButton(right, text="Search", command=do_search, width=60)
-    search_button.pack(anchor="w")
+    search_button.pack(anchor="w", pady=2)
 
     results_box = tk.Frame(right)
     results_box.pack(fill="both", expand=True)
