@@ -1,11 +1,14 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox
+import threading
+import queue
+from tkinter import filedialog, messagebox, ttk
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
 from launcher.globals import Global
 from ui import THEME_FIELD_BG, THEME_MUTED, BlockButton, block_icon, make_window, windowtitle
-
+from launcher import minecraft
+from launcher.modrinth import update_mods, load_record
 
 def open_installsettings(app, install):
     window = make_window(app.root, f"{install.name} Settings", "380x330")
@@ -63,12 +66,30 @@ def open_installsettings(app, install):
     java_entry.place(x=110, y=163, width=250, height=25)
     tk.Label(window, fg=THEME_MUTED, text="Empty = automatic (recommended)").place(x=110, y=189)
 
+    tk.Label(window, text="MC Ver").place(x=195, y=120)
+    versions = minecraft.release_ids()
+    version_var = tk.StringVar(value=install.game_ver)
+    ttk.Combobox(window, textvariable=version_var, values=versions, state="readonly").place(x=260, y=118, width=100, height=25)
+
     tk.Label(window, fg=THEME_MUTED, text="Tryna find 'Modloader settings'? Check the Mods screen!").place(x=20, y=213)
 
     console_var = tk.BooleanVar(value=install.show_console)
     tk.Checkbutton(window, text="Show terminal while playing", variable=console_var,
                    selectcolor=THEME_FIELD_BG).place(x=20, y=240)
-    
+
+    def update_worker(update_queue):
+        update_queue.put(update_mods(install))
+
+    def poll_update(update_queue):
+        if update_queue.empty():
+            window.after(200, poll_update, update_queue)
+            return
+        failed = update_queue.get()
+        if failed:
+            messagebox.showwarning("Uh-oh!", "Some mods couldn't update with your game\nIt's best to check your mods folder before next boot, or you might crash!\n\n" + "\n".join(failed), parent=window)
+        app.refresh_grid()
+        window.destroy()
+        
     def save():
         new_name = name_entry.get().strip()
         if not new_name:
@@ -96,12 +117,23 @@ def open_installsettings(app, install):
             except OSError:
                 messagebox.showerror(f"{windowtitle}", "Couldn't save that icon.", parent=window)
                 return
-        
+            
+        old_ver = install.game_ver
+        install.game_ver = version_var.get()
         install.name = new_name
         install.install_ram = new_ram
         install.install_java = new_java
         install.show_console = console_var.get()
         install.save()
+
+        if install.game_ver != old_ver and load_record(install):
+            modans = messagebox.askyesno(f"{windowtitle}", "Changing your version? Ok!\nWanna update your mods to fit?", parent=window)
+            if modans:
+                update_queue = queue.Queue()
+                threading.Thread(target=update_worker, args=(update_queue,), daemon=True).start()
+                window.after(200, poll_update, update_queue)
+                return
+
         app.refresh_grid()
         window.destroy()
 

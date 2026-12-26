@@ -68,3 +68,16 @@ def forget_mod(install, filename):
         if entry["filename"] == filename:
             del record[project_id]
     save_record(install, record)
+
+def update_mods(install):
+    failed = []
+    for project_id, entry in load_record(install).items():
+        try:
+            version = best_version(project_id, install.game_ver, install.loader)
+            if version:
+                download_mod(install, version)
+            else:
+                failed.append(entry["filename"])
+        except Exception:
+            failed.append(entry["filename"])
+    return failed

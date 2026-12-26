@@ -234,7 +234,6 @@ def open_modset(app, install):
 
 
     def do_search():
-        
         search_queue = queue.Queue()
         threading.Thread(target=search_worker, args=(search_box.get(), search_queue), daemon=True).start()
         window.after(200, poll_search, search_queue)
