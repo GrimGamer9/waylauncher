@@ -5,12 +5,17 @@ import threading
 import queue
 import io
 from PIL import Image, ImageTk
+from concurrent.futures import ThreadPoolExecutor
 
 from launcher import config, updater
 from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions, load_record
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
+
+icon_pool = ThreadPoolExecutor(max_workers=4)
+version_pool = ThreadPoolExecutor(max_workers=4)
+# kill me now why does ram not auto free itself
 
 def open_modset(app, install):
     if install.loader == "vanilla":
@@ -150,7 +155,10 @@ def open_modset(app, install):
 
     def version_worker(project_id, version_queue):
         try:
-            version_queue.put(get_versions(project_id, install.game_ver, install.loader))
+            versions = get_versions(project_id, install.game_ver, install.loader)
+            for version in versions:
+                version.pop("changelog", None)
+            version_queue.put(versions)
         except Exception:
             version_queue.put([])
 
@@ -228,7 +236,7 @@ def open_modset(app, install):
             picker.pack()
 
             version_queue = queue.Queue()
-            threading.Thread(target=version_worker, args=(mod["project_id"], version_queue), daemon=True).start()
+            version_pool.submit(version_worker, mod["project_id"], version_queue)
             window.after(200, poll_versions, version_queue, picker)
 
             button = BlockButton(controls, text="Install", kind="play", width=60)
@@ -249,7 +257,7 @@ def open_modset(app, install):
 
             if mod["icon_url"]:
                 icon_queue = queue.Queue()
-                threading.Thread(target=icon_worker, args=(mod["icon_url"], icon_queue), daemon=True).start()
+                icon_pool.submit(icon_worker, mod["icon_url"], icon_queue)
                 window.after(200, poll_icon, icon_queue, icon_box)
             else:
                 tk.Label(icon_box, text="?").pack(expand=True)
