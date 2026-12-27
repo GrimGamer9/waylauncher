@@ -3,4 +3,4 @@ mcdata/
 testinggrounds/
 BUILDAPP/
 linuxbuild.bat
-launcher/curseforge.key
+launcher/_secrets.py
