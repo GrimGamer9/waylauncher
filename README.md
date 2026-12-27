@@ -1,4 +1,9 @@
-# WayLauncher, A new way to experience Minecraft.
+<p align="center">
+  <img src="docs/images/wlapp.ico" alt="WL Logo" width="150" />
+</p>
+<h1 align="center">WayLauncher</h1>
+<h3 align="center">A new way to experience Minecraft.</h3>  
+<br>
 Hello! I'm Grim, I've been working on a side hobby called **WayLauncher**
 
 It is a small work-in-progress MC Launcher heavily inspired by Prism Launcher.
