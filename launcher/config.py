@@ -32,10 +32,17 @@ CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"
 ACCOUNT_FILE = ROOT / "account.json"
 DOWNLOAD_THREADS = 8
 
+def cfapikey() -> Path:
+    return ROOT / "CFAPI.KEY"
+
 try:
     from ._secrets import CURSEFORGE_KEY
 except ImportError:
-    CURSEFORGE_KEY = ""
+    if cfapikey().exists():
+        cfkey = cfapikey().read_text().strip()
+        CURSEFORGE_KEY = cfkey
+    else:
+        CURSEFORGE_KEY = ""
 
 def natives_folder(version_id):
     return ROOT / "natives" / version_id

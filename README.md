@@ -47,6 +47,9 @@ py gui.py
 ```
 That will boot the app in full functioning glory  
 The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
+> [!TIP]
+> When building from source, make sure to set "CFAPI.KEY" in the MCDATA folder (Make it inside the ROOT folder if it doesnt exist)  
+> Or else your builds CurseForge will not function!
 
 ## Disclosure on AI usage
 AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn. <sub>(Except for Tkinter, That was my personal hell)</sub>  
