@@ -3,3 +3,4 @@ mcdata/
 testinggrounds/
 BUILDAPP/
 linuxbuild.bat
+launcher/_secrets.py
