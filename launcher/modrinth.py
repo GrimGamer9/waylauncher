@@ -2,6 +2,7 @@ import json
 from urllib.parse import urlencode
 
 from .downloader import get_json, download
+from . import curseforge
 
 API = "https://api.modrinth.com/v2"
 
@@ -35,7 +36,10 @@ def download_mod(install, version):
         if file["primary"]:
             chosen = file
 
-    title = get_json(f"{API}/project/{version['project_id']}")["title"]
+    if version.get("source") == "curseforge":
+        title = curseforge.get_title(version["project_id"])
+    else:
+        title = get_json(f"{API}/project/{version['project_id']}")["title"]
     path = install.game_dir() / "mods" / chosen["filename"]
     download(chosen["url"], path, chosen["hashes"]["sha1"], chosen["size"])
     old = load_record(install).get(version["project_id"])
@@ -60,7 +64,7 @@ def record_mod(install, version, filename, title):
     record = load_record(install)
     version_id = version["id"]
     project_id = version["project_id"]
-    record[project_id] = {"version_id": version_id, "filename": filename, "title": title}
+    record[project_id] = {"version_id": version_id, "filename": filename, "title": title, "source": version.get("source", "modrinth")}
     save_record(install, record)
 
 def forget_mod(install, filename):
@@ -74,7 +78,10 @@ def update_mods(install):
     failed = []
     for project_id, entry in load_record(install).items():
         try:
-            version = best_version(project_id, install.game_ver, install.loader)
+            if entry.get("source") == "curseforge":
+                version = curseforge.best_version(project_id, install.game_ver, install.loader)
+            else:
+                version = best_version(project_id, install.game_ver, install.loader)
             if version:
                 download_mod(install, version)
             else:

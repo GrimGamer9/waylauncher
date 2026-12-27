@@ -9,7 +9,7 @@ else:
 
 ROOT = APP_DIR / "mcdata"
 
-APP_VERSION =  "0.1.0-beta.2"
+APP_VERSION =  "0.2.0-beta.1"
 
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 JAVA_MANIFEST = (
@@ -32,6 +32,11 @@ CLIENT_ID = "f92e7633-615a-4c4e-8e4c-c62770dc215c"
 ACCOUNT_FILE = ROOT / "account.json"
 DOWNLOAD_THREADS = 8
 
+KEY_FILE = Path(__file__).resolve().parent / "curseforge.key"
+if KEY_FILE.is_file():
+    CURSEFORGE_KEY = KEY_FILE.read_text().strip()
+else:
+    CURSEFORGE_KEY = ""
 
 def natives_folder(version_id):
     return ROOT / "natives" / version_id

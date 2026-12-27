@@ -7,7 +7,7 @@ import io
 from PIL import Image, ImageTk
 from concurrent.futures import ThreadPoolExecutor
 
-from launcher import config, updater
+from launcher import config, updater, curseforge, modrinth
 from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions, load_record
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
@@ -81,19 +81,20 @@ def open_modset(app, install):
 
     refresh_mods()
 
-    def do_install(mod):
-        needed = best_version(mod["project_id"], install.game_ver, install.loader)
+    def do_install(mod, site):
+        needed = site.best_version(mod["project_id"], install.game_ver, install.loader)
         if not needed:
             raise ValueError("There is no compatible version for this install.")
         install_version(needed)
 
     def install_version(version):
+        site = curseforge if version.get("source") == "curseforge" else modrinth
         for dep in version["dependencies"]:
             if dep["dependency_type"] == "required":
                 if dep["version_id"]:
                     install_version(get_version(dep["version_id"]))
                 elif dep["project_id"]:
-                    do_install(dep)
+                    do_install(dep, site)
         download_mod(install, version)
 
     def install_worker(version, install_queue):
@@ -155,7 +156,7 @@ def open_modset(app, install):
 
     def version_worker(project_id, version_queue):
         try:
-            versions = get_versions(project_id, install.game_ver, install.loader)
+            versions = source["module"].get_versions(project_id, install.game_ver, install.loader)
             for version in versions:
                 version.pop("changelog", None)
             version_queue.put(versions)
@@ -182,7 +183,7 @@ def open_modset(app, install):
 
     def search_worker(text, search_queue):
         try:            
-            search_queue.put(search(text, install.game_ver, install.loader))
+            search_queue.put(source["module"].search(text, install.game_ver, install.loader))
         except Exception as error:
             search_queue.put(str(error))
 
@@ -271,7 +272,25 @@ def open_modset(app, install):
         threading.Thread(target=search_worker, args=(text, search_queue), daemon=True).start()
         window.after(200, poll_search, search_queue)
 
-    search_button = BlockButton(right, text="Search", command=do_search, width=60)
-    search_button.pack(anchor="w", pady=2)
+    source = {"module": modrinth}
+
+    def set_source(module):
+        source["module"] = module
+        modrinth_button.kind = "play" if module == modrinth else "stone"
+        curseforge_button.kind = "play" if module == curseforge else "stone"
+        modrinth_button.draw()
+        curseforge_button.draw()
+        do_search()
+
+    row = tk.Frame(right)
+    row.pack(fill="x", pady=2)
+
+    search_button = BlockButton(row, text="Search", command=do_search, width=60)
+    search_button.pack(side="left")
+
+    curseforge_button = BlockButton(row, text="CurseForge", command=lambda: set_source(curseforge), width=90)
+    curseforge_button.pack(side="right")
+    modrinth_button = BlockButton(row, text="Modrinth", command=lambda: set_source(modrinth), kind="play", width=90)
+    modrinth_button.pack(side="right", padx=4)
 
     results_box = scroll_frame(right)    
