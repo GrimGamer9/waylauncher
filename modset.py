@@ -12,7 +12,7 @@ from launcher.modrinth import search, best_version, download_mod, get_version, f
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
-from launcher.templates import add_favourite, install_version
+from launcher.templates import add_favourite, install_version, load_template
 
 icon_pool = ThreadPoolExecutor(max_workers=4)
 version_pool = ThreadPoolExecutor(max_workers=4)
@@ -30,7 +30,10 @@ def open_modset(app, install):
             install.save()
             app.refresh_grid()
             picker.destroy()
-            open_modset(app, install)
+            if load_template() and messagebox.askyesno(windowtitle, "Add your favourite mods to this install?", parent=app.root):
+                app.add_template(install)
+            else:
+                open_modset(app, install)
 
         BlockButton(picker, text="Confirm", command=confirm, kind="play").pack(pady=10)
         return

@@ -18,6 +18,7 @@ from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THE
 from instset import open_installsettings
 from globset import open_globalsettings
 from modset import open_modset
+from favset import open_favourites
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
@@ -75,6 +76,9 @@ class Application:
 
         self.w_settings = BlockButton(bar, image=self.settings_icon, command=self.on_settings, width=44, height=38)
         self.w_settings.place(x=396, y=16)
+
+        self.w_favourites = BlockButton(bar, text="★", command=lambda: open_favourites(self), width=44, height=38)
+        self.w_favourites.place(x=344, y=16)
 
         self.show_account()
         self.refresh_grid()

@@ -60,3 +60,12 @@ def apply_template(install):
         except Exception:
             failed.append(mod["title"])
     return failed
+
+def remove_favourite(source, project_id):
+    mods = load_template()
+    new = []
+    for mod in mods:
+        if not (mod["source"] == source and mod["project_id"] == project_id):
+            new.append(mod)
+
+    save_template(new)
