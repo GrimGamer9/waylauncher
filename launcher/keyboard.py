@@ -1,5 +1,7 @@
 import sys
 
+# i think this files like totally unneeded lmfao
+# gonna keep it incase
 
 def wait_for_space():
     if sys.platform == "win32":
