@@ -205,6 +205,7 @@ def open_modset(app, install):
     def favourite(source, mod, button):
         if not config.temphelp().exists():
             messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You just pressed a mod's TM button.\nThis places a mod inside your Template Modlist. (Hence the TM!)\n\nGo learn more about it in the TM Menu!\n(The star button on the main screen)", parent=window)
+            config.temphelp().touch()
         add_favourite(source, mod["project_id"], mod["title"])
         button.config(state="disabled", text="Added")
 

@@ -1,5 +1,5 @@
 import tkinter as tk
-import tkinter as messagebox
+from tkinter import messagebox
 
 from launcher.templates import load_template, remove_favourite
 from ui import BlockButton, make_window, windowtitle, scroll_frame
@@ -13,7 +13,7 @@ def open_favourites(app):
     mod_list = scroll_frame(holder)
 
     if not config.tempnotify().exists():
-        messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You haven't been here before!\n\nWelcome to the Template Modlist Menu.\nHere you can find mods you've added from the mods screen.\nThese mods, with your approval, will be installed to any modded install you create!\n\nCool right?")
+        messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You haven't been here before!\n\nWelcome to the Template Modlist Menu.\nHere you can find mods you've added from the mods screen.\nThese mods, with your approval, will be installed to any modded install you create!\n\nCool right?", parent=window)
         config.tempnotify().touch() 
 
     def remove(mod):
