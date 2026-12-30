@@ -3,6 +3,7 @@ import json
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import urlparse
 
 from . import config
 
@@ -97,5 +98,9 @@ def download_all(message, files, progress=print_progress):
             raise
 
 def open_url(url):
-    request = urllib.request.Request(url, headers={"User-Agent": config.USER_AGENT})
+    headers = {"User-Agent": config.USER_AGENT}
+    host = urlparse(url).hostname or ""
+    if host == "api.curseforge.com" or host.endswith(".forgecdn.net"):
+        headers["x-api-key"] = config.CURSEFORGE_KEY
+    request = urllib.request.Request(url, headers=headers)
     return urllib.request.urlopen(request, timeout=TIMEOUT)

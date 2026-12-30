@@ -10,13 +10,17 @@ from tkinter import messagebox, ttk
 from PIL import Image, ImageOps, ImageTk
 import subprocess
 
+from launcher.templates import apply_template, load_template
 from launcher import auth, game, minecraft, runner, config, updater
 from launcher.installation import load_all, create_install
+from launcher.discordrpc import set_status
+
 from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THEME_PANEL, THEME_XP,
                 BlockButton, XPBar, apply_theme, block_icon, make_window, windowtitle, scroll_frame)
 from instset import open_installsettings
 from globset import open_globalsettings
 from modset import open_modset
+from favset import open_favourites
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
@@ -36,7 +40,10 @@ class Application:
             root.iconphoto(True, self.icon)
 
         self.messages = queue.Queue()
-
+        self.playing = None
+        self.busy = False
+        self.playing_install = None
+        self.game_running = False
         self.installs = {install.name: install for install in load_all()}
 
         self.build_header(assets_folder)
@@ -72,8 +79,12 @@ class Application:
         self.w_settings = BlockButton(bar, image=self.settings_icon, command=self.on_settings, width=44, height=38)
         self.w_settings.place(x=396, y=16)
 
+        self.w_favourites = BlockButton(bar, text="★", command=lambda: open_favourites(self), width=44, height=38)
+        self.w_favourites.place(x=344, y=16)
+
         self.show_account()
         self.refresh_grid()
+        set_status()
 
         if updater.can_updatealone():
             self.update_check()
@@ -81,6 +92,10 @@ class Application:
         if not config.beta_file().exists():
             messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Beta version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to the Github\n\nThis is a incomplete build.\nMost planned release features are not yet implemented.")
             config.beta_file().touch()
+
+        # ADD THESE LINES BACK COME BETA 3
+        # if config.CURSEFORGE_KEY == "":
+        #    messagebox.showwarning("WARNING", "The launcher hasn't detected a valid API key for CurseForge.\nIf you built from source, this is expected.\n\nPlease specify a api key in MCDATA/CFAPI.KEY and reboot.")
 
     def build_header(self, assets_folder):
         header = tk.Canvas(self.root, width=760, height=92, highlightthickness=0, bg=THEME_PANEL)
@@ -160,13 +175,16 @@ class Application:
         BlockButton(buttons, image=self.settings_icon, width=30,
                     command=lambda install=install: open_installsettings(self, install)).pack(side="left", padx=1)
 
-        play = BlockButton(buttons, text="Play", kind="play", width=56,
-                           command=lambda install=install: self.launch(install))
+        play = BlockButton(buttons, text="Play", kind="play", width=56)
+        play.config(command=lambda i=install, b=play: self.launch(i, b))
         play.pack(side="left", padx=1)
         self.play_buttons.append(play)
 
         BlockButton(buttons, image=self.mods_icon, command=lambda install=install: open_modset(self, install), width=30).pack(side="left", padx=1)
 
+        if self.playing_install and install.install_id == self.playing_install.install_id:
+            self.playing = play
+        
         def hover_on(event):
             card.config(highlightbackground=THEME_ACCENT)
 
@@ -246,10 +264,15 @@ class Application:
                 self.root.after(200, self.poll_update)
 
     def lock_buttons(self):
+        self.busy = True
         for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="disabled")
 
     def unlock_buttons(self):
+        self.busy = False
+        self.playing = None
+        self.game_running = False
+        self.playing_install = None
         for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="normal")
 
@@ -268,6 +291,11 @@ class Application:
         if not self.installs:
             tk.Label(self.grid_frame, text="No installs yet. Press Create install to make one.",
                      fg=THEME_MUTED).grid(padx=200, pady=180)
+
+        if self.busy:
+            self.lock_buttons()
+        if self.game_running:
+            self.show_stop()
 
     def on_settings(self):
         open_globalsettings(self)
@@ -325,13 +353,19 @@ class Application:
             if name in self.installs:
                 messagebox.showerror(f"{windowtitle}", "Name taken! Please pick something else.", parent=window)
                 return
-            create_install(name, version_var.get(), loader.get())
+            install = create_install(name, version_var.get(), loader.get())
             self.refresh_grid()
             window.destroy()
 
+            if install.loader != "vanilla" and load_template():
+                if messagebox.askyesno(windowtitle, "Add your favourite mods to this install?"):
+                    self.add_template(install)
+
         BlockButton(window, text="Create", command=create, kind="play", height=36).place(x=90, y=130)
 
-    def launch(self, install):
+    def launch(self, install, button):
+        self.playing = button
+        self.playing_install = install
         self.lock_buttons()
         threading.Thread(target=self.install_and_launch, args=(install,), daemon=True).start()
         self.root.after(100, self.check_messages)
@@ -344,6 +378,7 @@ class Application:
             self.messages.put(("status", "Signing in..."))
             session = auth.get_session()
             self.messages.put(("status", f"Minecraft {version['id']} is running"))
+            self.messages.put(("running", None))
             runner.launch(version, java_path, classpath, install, session)
             self.messages.put(("done", None))
         except Exception as error:
@@ -387,13 +422,47 @@ class Application:
                 self.progress.config(value=0)
                 messagebox.showerror(f"{windowtitle}", data)
                 finished = True
+            elif kind == "running":                            
+                self.game_running = True
+                self.show_stop()
+                install = self.playing_install
+                set_status(f"Playing Minecraft {install.game_ver} with {install.loader.capitalize()}", install.loader)
 
         if finished:
+            if self.playing:
+                self.playing.kind = "play"
+                self.playing.config(text="Play", command=lambda i=self.playing_install, b=self.playing: self.launch(i, b))
             self.unlock_buttons()
             self.show_account()
+            set_status()
         else:
             self.root.after(100, self.check_messages)
 
+    def stop_game(self):
+        if messagebox.askyesno(windowtitle, "Force stop the game? Unsaved progress might be lost."):
+            runner.stop()
+
+    def show_stop(self):
+        self.playing.kind = "danger"
+        self.playing.config(state="normal", text="Stop", command=self.stop_game)
+
+    def add_template(self, install):
+        results = queue.Queue()
+        self.status.config(text="Adding your favourite mods...")
+        threading.Thread(target=lambda: results.put(apply_template(install)), daemon=True).start()
+
+        def poll():
+            if results.empty():
+                self.root.after(200, poll)
+                return
+            failed = results.get()
+            self.status.config(text="Ready")
+            if not failed:
+                messagebox.showinfo(f"{windowtitle}", "All mods were added! Have fun!", parent=self.root)
+            else:
+                messagebox.showwarning(f"{windowtitle}", "Oops! I couldn't grab these mods.\n\n" + "\n".join(failed) + "\n\nThey weren't added to the mod list, so your install wont crash, so I'm just letting you know.", parent=self.root)
+
+        self.root.after(200, poll)
 
 if __name__ == "__main__":
     root = tk.Tk()

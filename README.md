@@ -19,6 +19,9 @@ Currently, the plans are:
 - [ ] Full migration support from launchers like; Prism, CurseForge & Modrinth
 
 <sub>* - Only for LunaHost customers, find out more at https://lunahost.uk/</sub>
+> [!CAUTION]
+> Discord Rich Presence doesnt seem to work with Phoenix right now  
+> This block will be removed once it does.
 
 ## Installation
 Theres two ways to install;

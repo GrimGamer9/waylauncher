@@ -5,12 +5,18 @@ import threading
 import queue
 import io
 from PIL import Image, ImageTk
+from concurrent.futures import ThreadPoolExecutor
 
-from launcher import config, updater
+from launcher import config, updater, curseforge, modrinth
 from launcher.modrinth import search, best_version, download_mod, get_version, forget_mod, get_versions, load_record
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
+from launcher.templates import add_favourite, install_version, load_template
+
+icon_pool = ThreadPoolExecutor(max_workers=4)
+version_pool = ThreadPoolExecutor(max_workers=4)
+# kill me now why does ram not auto free itself
 
 def open_modset(app, install):
     if install.loader == "vanilla":
@@ -24,7 +30,10 @@ def open_modset(app, install):
             install.save()
             app.refresh_grid()
             picker.destroy()
-            open_modset(app, install)
+            if load_template() and messagebox.askyesno(windowtitle, "Add your favourite mods to this install?", parent=app.root):
+                app.add_template(install)
+            else:
+                open_modset(app, install)
 
         BlockButton(picker, text="Confirm", command=confirm, kind="play").pack(pady=10)
         return
@@ -76,24 +85,9 @@ def open_modset(app, install):
 
     refresh_mods()
 
-    def do_install(mod):
-        needed = best_version(mod["project_id"], install.game_ver, install.loader)
-        if not needed:
-            raise ValueError("There is no compatible version for this install.")
-        install_version(needed)
-
-    def install_version(version):
-        for dep in version["dependencies"]:
-            if dep["dependency_type"] == "required":
-                if dep["version_id"]:
-                    install_version(get_version(dep["version_id"]))
-                elif dep["project_id"]:
-                    do_install(dep)
-        download_mod(install, version)
-
     def install_worker(version, install_queue):
         try:
-            install_version(version)
+            install_version(install, version)
             install_queue.put("done")
         except Exception as error:
             install_queue.put(str(error))
@@ -103,6 +97,8 @@ def open_modset(app, install):
             window.after(200, poll_install, install_queue, button)
             return
         message = install_queue.get()
+        busy["install"] = False
+        update_sources()
         refresh_mods()
         if message == "done":
             if button.winfo_exists():
@@ -123,6 +119,8 @@ def open_modset(app, install):
         version = picker.versions[index]
         search_button.config(state="disabled")
         button.config(text="Wait...", state="disabled")
+        busy["install"] = True
+        update_sources()
         install_queue = queue.Queue()
         threading.Thread(target=install_worker, args=(version, install_queue), daemon=True).start()
         window.after(200, poll_install, install_queue, button)
@@ -148,9 +146,12 @@ def open_modset(app, install):
     search_box.bind("<FocusIn>", clear_hint)
     search_box.bind("<FocusOut>", show_hint)
 
-    def version_worker(project_id, version_queue):
+    def version_worker(module, project_id, version_queue):
         try:
-            version_queue.put(get_versions(project_id, install.game_ver, install.loader))
+            versions = module.get_versions(project_id, install.game_ver, install.loader)
+            for version in versions:
+                version.pop("changelog", None)
+            version_queue.put(versions)
         except Exception:
             version_queue.put([])
 
@@ -174,7 +175,7 @@ def open_modset(app, install):
 
     def search_worker(text, search_queue):
         try:            
-            search_queue.put(search(text, install.game_ver, install.loader))
+            search_queue.put(source["module"].search(text, install.game_ver, install.loader))
         except Exception as error:
             search_queue.put(str(error))
 
@@ -201,11 +202,20 @@ def open_modset(app, install):
         label.image = photo
         label.pack()
 
+    def favourite(source, mod, button):
+        if not config.temphelp().exists():
+            messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You just pressed a mod's TM button.\nThis places a mod inside your Template Modlist. (Hence the TM!)\n\nGo learn more about it in the TM Menu!\n(The star button on the main screen)", parent=window)
+            config.temphelp().touch()
+        add_favourite(source, mod["project_id"], mod["title"])
+        button.config(state="disabled", text="Added")
+
     def poll_search(search_queue):
         if search_queue.empty():
             window.after(200, poll_search, search_queue)
             return
         results = search_queue.get()
+        busy["search"] = False
+        update_sources()
         if isinstance(results, str):
             messagebox.showerror(f"{windowtitle}", "Search failed, Check your internet and try again", parent=window)
             return
@@ -228,12 +238,20 @@ def open_modset(app, install):
             picker.pack()
 
             version_queue = queue.Queue()
-            threading.Thread(target=version_worker, args=(mod["project_id"], version_queue), daemon=True).start()
+            version_pool.submit(version_worker, source["module"], mod["project_id"], version_queue)
             window.after(200, poll_versions, version_queue, picker)
 
-            button = BlockButton(controls, text="Install", kind="play", width=60)
+            row = tk.Frame(controls, bg=THEME_PANEL)
+            row.pack(pady=(4, 0))
+
+            site = source["module"].__name__.split(".")[-1]
+            fav = BlockButton(row, text="Add to TM", width=80)
+            fav.config(command=lambda s=site, m=mod, b=fav: favourite(s, m, b))
+            fav.pack(side="left", padx=(0, 4))
+
+            button = BlockButton(row, text="Install", kind="play", width=60)
             button.config(command=lambda m=mod, b=button, p=picker: start_install(m, b, p))
-            button.pack(pady=(4, 0))
+            button.pack(side="left")
 
             info = tk.Frame(card, bg=THEME_PANEL)
             info.pack(side="left", fill="x", expand=True)
@@ -249,13 +267,17 @@ def open_modset(app, install):
 
             if mod["icon_url"]:
                 icon_queue = queue.Queue()
-                threading.Thread(target=icon_worker, args=(mod["icon_url"], icon_queue), daemon=True).start()
+                icon_pool.submit(icon_worker, mod["icon_url"], icon_queue)
                 window.after(200, poll_icon, icon_queue, icon_box)
             else:
                 tk.Label(icon_box, text="?").pack(expand=True)
 
 
     def do_search():
+        if busy["search"]:
+            return
+        busy["search"] = True
+        update_sources()
         text = search_box.get()
         if search_box.cget("fg") == THEME_MUTED:
             text = ""
@@ -263,7 +285,31 @@ def open_modset(app, install):
         threading.Thread(target=search_worker, args=(text, search_queue), daemon=True).start()
         window.after(200, poll_search, search_queue)
 
-    search_button = BlockButton(right, text="Search", command=do_search, width=60)
-    search_button.pack(anchor="w", pady=2)
+    source = {"module": modrinth}
+    busy = {"search": False, "install": False}
+
+    def update_sources():
+        state = "disabled" if busy["search"] or busy["install"] else "normal"
+        modrinth_button.config(state=state)
+        curseforge_button.config(state=state)
+
+    def set_source(module):
+        source["module"] = module
+        modrinth_button.kind = "play" if module == modrinth else "stone"
+        curseforge_button.kind = "play" if module == curseforge else "stone"
+        modrinth_button.draw()
+        curseforge_button.draw()
+        do_search()
+
+    row = tk.Frame(right)
+    row.pack(fill="x", pady=2)
+
+    search_button = BlockButton(row, text="Search", command=do_search, width=60)
+    search_button.pack(side="left")
+
+    curseforge_button = BlockButton(row, text="CurseForge", command=lambda: set_source(curseforge), width=90)
+    # curseforge_button.pack(side="right")
+    modrinth_button = BlockButton(row, text="Modrinth", command=lambda: set_source(modrinth), kind="play", width=90)
+    modrinth_button.pack(side="right", padx=4)
 
     results_box = scroll_frame(right)    

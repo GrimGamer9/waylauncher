@@ -6,6 +6,7 @@ from . import config
 from .rules import allowed
 from .globals import Global
 
+running = None
 
 def fill_arguments(arguments, values):
     result = []
@@ -91,4 +92,11 @@ def launch(version, java_path, classpath, install, session=None):
 
     print(f"Starting Minecraft {version['id']}...")
     flag = "CREATE_NEW_CONSOLE" if install.show_console else "CREATE_NO_WINDOW"
-    subprocess.run(command, cwd=game_dir, creationflags=getattr(subprocess, flag, 0))
+    global running
+    running = subprocess.Popen(command, cwd=game_dir, creationflags=getattr(subprocess, flag, 0))
+    running.wait()
+    running = None
+
+def stop():
+    if running:
+        running.kill()

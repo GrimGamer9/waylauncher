@@ -4,7 +4,8 @@ from pathlib import Path
 
 from launcher import config, updater
 from launcher.globals import Global
-from ui import THEME_MUTED, BlockButton, make_window, windowtitle
+from launcher.discordrpc import set_status
+from ui import THEME_MUTED, BlockButton, make_window, windowtitle, THEME_FIELD_BG
 
 
 def open_globalsettings(app):
@@ -37,6 +38,10 @@ def open_globalsettings(app):
 
     BlockButton(window, text="Open data folder", command=open_data, width=150, height=36).place(x=190, y=160)
 
+    rpc_var = tk.BooleanVar(value=settings.discord_rpc)
+    tk.Checkbutton(window, text="Show what you're doing in Discord", variable=rpc_var,
+                    selectcolor=THEME_FIELD_BG).place(x=75, y=205)
+    
     def save():
         new_ram = ram_entry.get().strip().upper()
         if not new_ram.endswith(("G", "M")) or not new_ram[:-1].isdigit():
@@ -47,10 +52,16 @@ def open_globalsettings(app):
         if new_java and not Path(new_java).is_file():
             messagebox.showerror(f"{windowtitle}", "That Java file doesn't exist.", parent=window)
             return
-
+        
+        settings.discord_rpc = rpc_var.get()
         settings.install_ram = new_ram
         settings.install_java = new_java
         settings.save()
+        if app.game_running:
+            install = app.playing_install
+            set_status(f"Playing Minecraft {install.game_ver} with {install.loader.capitalize()}", install.loader)
+        else:
+            set_status()
         window.destroy()
 
     BlockButton(window, text="Save", command=save, kind="play", width=104, height=36).place(x=256, y=244)

@@ -49,6 +49,7 @@ def neoforge_profile(game_version, java_path):
         )
         if result.returncode != 0:
             raise DownloadError(f"NeoForge install failed: {(result.stdout + result.stderr)[-500:]}")
+        launcher_profiles.unlink(missing_ok=True)
         finished.touch()
 
     with open(profile, "r") as f:
