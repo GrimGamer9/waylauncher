@@ -10,6 +10,7 @@ from tkinter import messagebox, ttk
 from PIL import Image, ImageOps, ImageTk
 import subprocess
 
+from launcher.templates import apply_template, load_template
 from launcher import auth, game, minecraft, runner, config, updater
 from launcher.installation import load_all, create_install
 from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THEME_PANEL, THEME_XP,
@@ -344,9 +345,13 @@ class Application:
             if name in self.installs:
                 messagebox.showerror(f"{windowtitle}", "Name taken! Please pick something else.", parent=window)
                 return
-            create_install(name, version_var.get(), loader.get())
+            install = create_install(name, version_var.get(), loader.get())
             self.refresh_grid()
             window.destroy()
+
+            if install.loader != "vanilla" and load_template():
+                if messagebox.askyesno(windowtitle, "Add your favourite mods to this install?"):
+                    self.add_template(install)
 
         BlockButton(window, text="Create", command=create, kind="play", height=36).place(x=90, y=130)
 
@@ -429,6 +434,24 @@ class Application:
     def show_stop(self):
         self.playing.kind = "danger"
         self.playing.config(state="normal", text="Stop", command=self.stop_game)
+
+    def add_template(self, install):
+        results = queue.Queue()
+        self.status.config(text="Adding your favourite mods...")
+        threading.Thread(target=lambda: results.put(apply_template(install)), daemon=True).start()
+
+        def poll():
+            if results.empty():
+                self.root.after(200, poll)
+                return
+            failed = results.get()
+            self.status.config(text="Ready")
+            if not failed:
+                messagebox.showinfo(f"{windowtitle}", "All mods were added! Have fun!", parent=self.root)
+            else:
+                messagebox.showwarning(f"{windowtitle}", "Oops! I couldn't grab these mods.\n\n" + "\n".join(failed) + "\n\nThey weren't added to the mod list, so your install wont crash, so I'm just letting you know.", parent=self.root)
+
+        self.root.after(200, poll)
 
 if __name__ == "__main__":
     root = tk.Tk()

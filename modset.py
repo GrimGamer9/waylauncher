@@ -12,6 +12,7 @@ from launcher.modrinth import search, best_version, download_mod, get_version, f
 from ui import (THEME_MUTED, BlockButton, make_window, windowtitle,
                 scroll_frame, THEME_PANEL, THEME_BOLD, THEME_FIELD_BG)
 from launcher.downloader import open_url
+from launcher.templates import add_favourite, install_version
 
 icon_pool = ThreadPoolExecutor(max_workers=4)
 version_pool = ThreadPoolExecutor(max_workers=4)
@@ -81,25 +82,9 @@ def open_modset(app, install):
 
     refresh_mods()
 
-    def do_install(mod, site):
-        needed = site.best_version(mod["project_id"], install.game_ver, install.loader)
-        if not needed:
-            raise ValueError("There is no compatible version for this install.")
-        install_version(needed)
-
-    def install_version(version):
-        site = curseforge if version.get("source") == "curseforge" else modrinth
-        for dep in version["dependencies"]:
-            if dep["dependency_type"] == "required":
-                if dep["version_id"]:
-                    install_version(get_version(dep["version_id"]))
-                elif dep["project_id"]:
-                    do_install(dep, site)
-        download_mod(install, version)
-
     def install_worker(version, install_queue):
         try:
-            install_version(version)
+            install_version(install, version)
             install_queue.put("done")
         except Exception as error:
             install_queue.put(str(error))
@@ -210,6 +195,10 @@ def open_modset(app, install):
         label.image = photo
         label.pack()
 
+    def favourite(source, mod, button):
+        add_favourite(source, mod["project_id"], mod["title"])
+        button.config(state="disabled", text="Added")
+
     def poll_search(search_queue):
         if search_queue.empty():
             window.after(200, poll_search, search_queue)
@@ -240,9 +229,17 @@ def open_modset(app, install):
             version_pool.submit(version_worker, mod["project_id"], version_queue)
             window.after(200, poll_versions, version_queue, picker)
 
-            button = BlockButton(controls, text="Install", kind="play", width=60)
+            row = tk.Frame(controls, bg=THEME_PANEL)
+            row.pack(pady=(4, 0))
+
+            site = source["module"].__name__.split(".")[-1]
+            fav = BlockButton(row, text="Favourite", width=80)
+            fav.config(command=lambda s=site, m=mod, b=fav: favourite(s, m, b))
+            fav.pack(side="left", padx=(0, 4))
+
+            button = BlockButton(row, text="Install", kind="play", width=60)
             button.config(command=lambda m=mod, b=button, p=picker: start_install(m, b, p))
-            button.pack(pady=(4, 0))
+            button.pack(side="left")
 
             info = tk.Frame(card, bg=THEME_PANEL)
             info.pack(side="left", fill="x", expand=True)
