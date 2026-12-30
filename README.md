@@ -1,4 +1,9 @@
-# WayLauncher, A new way to experience Minecraft.
+<p align="center">
+  <img src="docs/images/wlapp.ico" alt="WL Logo" width="150" />
+</p>
+<h1 align="center">WayLauncher</h1>
+<h3 align="center">A new way to experience Minecraft.</h3>  
+<br>
 Hello! I'm Grim, I've been working on a side hobby called **WayLauncher**
 
 It is a small work-in-progress MC Launcher heavily inspired by Prism Launcher.
@@ -14,6 +19,9 @@ Currently, the plans are:
 - [ ] Full migration support from launchers like; Prism, CurseForge & Modrinth
 
 <sub>* - Only for LunaHost customers, find out more at https://lunahost.uk/</sub>
+> [!CAUTION]
+> Discord Rich Presence doesnt seem to work with Phoenix right now  
+> This block will be removed once it does.
 
 ## Installation
 Theres two ways to install;
@@ -47,9 +55,6 @@ py gui.py
 ```
 That will boot the app in full functioning glory  
 The source does not supply a executable for Mac nor Linux to boot `gui.py` from, you will have to make that yourself.
-> [!TIP]
-> When building from source, make sure to set "CFAPI.KEY" in the MCDATA folder (Make it inside the ROOT folder if it doesnt exist)  
-> Or else your builds CurseForge will not function!
 
 ## Disclosure on AI usage
 AI was used as a tool during creation, It helped debug errors, and also taught me to use most of the new Python I had to learn. <sub>(Except for Tkinter, That was my personal hell)</sub>  
