@@ -97,6 +97,8 @@ def open_modset(app, install):
             window.after(200, poll_install, install_queue, button)
             return
         message = install_queue.get()
+        busy["install"] = False
+        update_sources()
         refresh_mods()
         if message == "done":
             if button.winfo_exists():
@@ -117,6 +119,8 @@ def open_modset(app, install):
         version = picker.versions[index]
         search_button.config(state="disabled")
         button.config(text="Wait...", state="disabled")
+        busy["install"] = True
+        update_sources()
         install_queue = queue.Queue()
         threading.Thread(target=install_worker, args=(version, install_queue), daemon=True).start()
         window.after(200, poll_install, install_queue, button)
@@ -142,9 +146,9 @@ def open_modset(app, install):
     search_box.bind("<FocusIn>", clear_hint)
     search_box.bind("<FocusOut>", show_hint)
 
-    def version_worker(project_id, version_queue):
+    def version_worker(module, project_id, version_queue):
         try:
-            versions = source["module"].get_versions(project_id, install.game_ver, install.loader)
+            versions = module.get_versions(project_id, install.game_ver, install.loader)
             for version in versions:
                 version.pop("changelog", None)
             version_queue.put(versions)
@@ -207,6 +211,8 @@ def open_modset(app, install):
             window.after(200, poll_search, search_queue)
             return
         results = search_queue.get()
+        busy["search"] = False
+        update_sources()
         if isinstance(results, str):
             messagebox.showerror(f"{windowtitle}", "Search failed, Check your internet and try again", parent=window)
             return
@@ -229,7 +235,7 @@ def open_modset(app, install):
             picker.pack()
 
             version_queue = queue.Queue()
-            version_pool.submit(version_worker, mod["project_id"], version_queue)
+            version_pool.submit(version_worker, source["module"], mod["project_id"], version_queue)
             window.after(200, poll_versions, version_queue, picker)
 
             row = tk.Frame(controls, bg=THEME_PANEL)
@@ -265,6 +271,10 @@ def open_modset(app, install):
 
 
     def do_search():
+        if busy["search"]:
+            return
+        busy["search"] = True
+        update_sources()
         text = search_box.get()
         if search_box.cget("fg") == THEME_MUTED:
             text = ""
@@ -273,6 +283,12 @@ def open_modset(app, install):
         window.after(200, poll_search, search_queue)
 
     source = {"module": modrinth}
+    busy = {"search": False, "install": False}
+
+    def update_sources():
+        state = "disabled" if busy["search"] or busy["install"] else "normal"
+        modrinth_button.config(state=state)
+        curseforge_button.config(state=state)
 
     def set_source(module):
         source["module"] = module
