@@ -5,11 +5,13 @@ from . import config
 
 SETTINGS_FILE = config.ROOT / "settings.json"
 
+discord_rpc: bool = True
 
 @dataclass
 class Global:
     install_ram: str = config.MEMORY
     install_java: str | None = None
+    discord_rpc: bool = True
 
     @classmethod
     def load(cls):

@@ -13,6 +13,8 @@ import subprocess
 from launcher.templates import apply_template, load_template
 from launcher import auth, game, minecraft, runner, config, updater
 from launcher.installation import load_all, create_install
+from launcher.discordrpc import set_status
+
 from ui import (THEME_ACCENT, THEME_BOLD, THEME_FG, THEME_FONT, THEME_MUTED, THEME_PANEL, THEME_XP,
                 BlockButton, XPBar, apply_theme, block_icon, make_window, windowtitle, scroll_frame)
 from instset import open_installsettings
@@ -82,6 +84,7 @@ class Application:
 
         self.show_account()
         self.refresh_grid()
+        set_status()
 
         if updater.can_updatealone():
             self.update_check()
@@ -418,9 +421,11 @@ class Application:
                 self.progress.config(value=0)
                 messagebox.showerror(f"{windowtitle}", data)
                 finished = True
-            elif kind == "running":
+            elif kind == "running":                            
                 self.game_running = True
                 self.show_stop()
+                install = self.playing_install
+                set_status(f"Playing Minecraft {install.game_ver} with {install.loader.capitalize()}", install.loader)
 
         if finished:
             if self.playing:
@@ -428,6 +433,7 @@ class Application:
                 self.playing.config(text="Play", command=lambda i=self.playing_install, b=self.playing: self.launch(i, b))
             self.unlock_buttons()
             self.show_account()
+            set_status()
         else:
             self.root.after(100, self.check_messages)
 
