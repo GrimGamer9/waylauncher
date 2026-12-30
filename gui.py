@@ -36,7 +36,10 @@ class Application:
             root.iconphoto(True, self.icon)
 
         self.messages = queue.Queue()
-
+        self.playing = None
+        self.busy = False
+        self.playing_install = None
+        self.game_running = False
         self.installs = {install.name: install for install in load_all()}
 
         self.build_header(assets_folder)
@@ -163,13 +166,16 @@ class Application:
         BlockButton(buttons, image=self.settings_icon, width=30,
                     command=lambda install=install: open_installsettings(self, install)).pack(side="left", padx=1)
 
-        play = BlockButton(buttons, text="Play", kind="play", width=56,
-                           command=lambda install=install: self.launch(install))
+        play = BlockButton(buttons, text="Play", kind="play", width=56)
+        play.config(command=lambda i=install, b=play: self.launch(i, b))
         play.pack(side="left", padx=1)
         self.play_buttons.append(play)
 
         BlockButton(buttons, image=self.mods_icon, command=lambda install=install: open_modset(self, install), width=30).pack(side="left", padx=1)
 
+        if self.playing_install and install.install_id == self.playing_install.install_id:
+            self.playing = play
+        
         def hover_on(event):
             card.config(highlightbackground=THEME_ACCENT)
 
@@ -249,10 +255,15 @@ class Application:
                 self.root.after(200, self.poll_update)
 
     def lock_buttons(self):
+        self.busy = True
         for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="disabled")
 
     def unlock_buttons(self):
+        self.busy = False
+        self.playing = None
+        self.game_running = False
+        self.playing_install = None
         for button in (self.w_sign_in, *self.play_buttons):
             button.config(state="normal")
 
@@ -271,6 +282,11 @@ class Application:
         if not self.installs:
             tk.Label(self.grid_frame, text="No installs yet. Press Create install to make one.",
                      fg=THEME_MUTED).grid(padx=200, pady=180)
+
+        if self.busy:
+            self.lock_buttons()
+        if self.game_running:
+            self.show_stop()
 
     def on_settings(self):
         open_globalsettings(self)
@@ -334,7 +350,9 @@ class Application:
 
         BlockButton(window, text="Create", command=create, kind="play", height=36).place(x=90, y=130)
 
-    def launch(self, install):
+    def launch(self, install, button):
+        self.playing = button
+        self.playing_install = install
         self.lock_buttons()
         threading.Thread(target=self.install_and_launch, args=(install,), daemon=True).start()
         self.root.after(100, self.check_messages)
@@ -347,6 +365,7 @@ class Application:
             self.messages.put(("status", "Signing in..."))
             session = auth.get_session()
             self.messages.put(("status", f"Minecraft {version['id']} is running"))
+            self.messages.put(("running", None))
             runner.launch(version, java_path, classpath, install, session)
             self.messages.put(("done", None))
         except Exception as error:
@@ -390,13 +409,26 @@ class Application:
                 self.progress.config(value=0)
                 messagebox.showerror(f"{windowtitle}", data)
                 finished = True
+            elif kind == "running":
+                self.game_running = True
+                self.show_stop()
 
         if finished:
+            if self.playing:
+                self.playing.kind = "play"
+                self.playing.config(text="Play", command=lambda i=self.playing_install, b=self.playing: self.launch(i, b))
             self.unlock_buttons()
             self.show_account()
         else:
             self.root.after(100, self.check_messages)
 
+    def stop_game(self):
+        if messagebox.askyesno(windowtitle, "Force stop the game? Unsaved progress might be lost."):
+            runner.stop()
+
+    def show_stop(self):
+        self.playing.kind = "danger"
+        self.playing.config(state="normal", text="Stop", command=self.stop_game)
 
 if __name__ == "__main__":
     root = tk.Tk()
