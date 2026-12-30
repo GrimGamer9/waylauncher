@@ -49,4 +49,10 @@ def natives_folder(version_id):
 
 def beta_file() -> Path:
     return ROOT / "beta_seen"
+
+def temphelp() -> Path:
+    return ROOT / "favorite_notified"
+
+def tempnotify() -> Path:
+    return ROOT / "notified_template_ui"
         

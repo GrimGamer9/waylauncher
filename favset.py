@@ -1,19 +1,20 @@
 import tkinter as tk
-from tkinter import messagebox
+import tkinter as messagebox
 
 from launcher.templates import load_template, remove_favourite
 from ui import BlockButton, make_window, windowtitle, scroll_frame
+from launcher import config
 
 
 def open_favourites(app):
-    if not load_template():
-        messagebox.showerror(windowtitle, "No favourite mods yet! Add some from a Mods screen.", parent=app.root)
-        return
-
-    window = make_window(app.root, "Favourite Mods", "380x360")
+    window = make_window(app.root, "Template Modlist Menu", "380x360")
     holder = tk.Frame(window)
     holder.pack(fill="both", expand=True, padx=10, pady=10)
     mod_list = scroll_frame(holder)
+
+    if not config.tempnotify().exists():
+        messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You haven't been here before!\n\nWelcome to the Template Modlist Menu.\nHere you can find mods you've added from the mods screen.\nThese mods, with your approval, will be installed to any modded install you create!\n\nCool right?")
+        config.tempnotify().touch() 
 
     def remove(mod):
         remove_favourite(mod["source"], mod["project_id"])
@@ -25,7 +26,7 @@ def open_favourites(app):
 
         mods = load_template()
         if not mods:
-            tk.Label(mod_list, text="No favourites left.").pack(pady=10)
+            tk.Label(mod_list, text="No mods!\nGo to the mods screen to add some!").pack(pady=10)
 
         for mod in mods:
             row = tk.Frame(mod_list)

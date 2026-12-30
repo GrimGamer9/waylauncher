@@ -203,6 +203,8 @@ def open_modset(app, install):
         label.pack()
 
     def favourite(source, mod, button):
+        if not config.temphelp().exists():
+            messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hey! You just pressed a mod's TM button.\nThis places a mod inside your Template Modlist. (Hence the TM!)\n\nGo learn more about it in the TM Menu!\n(The star button on the main screen)", parent=window)
         add_favourite(source, mod["project_id"], mod["title"])
         button.config(state="disabled", text="Added")
 
@@ -242,7 +244,7 @@ def open_modset(app, install):
             row.pack(pady=(4, 0))
 
             site = source["module"].__name__.split(".")[-1]
-            fav = BlockButton(row, text="Favourite", width=80)
+            fav = BlockButton(row, text="Add to TM", width=80)
             fav.config(command=lambda s=site, m=mod, b=fav: favourite(s, m, b))
             fav.pack(side="left", padx=(0, 4))
 
@@ -305,7 +307,7 @@ def open_modset(app, install):
     search_button.pack(side="left")
 
     curseforge_button = BlockButton(row, text="CurseForge", command=lambda: set_source(curseforge), width=90)
-    curseforge_button.pack(side="right")
+    # curseforge_button.pack(side="right")
     modrinth_button = BlockButton(row, text="Modrinth", command=lambda: set_source(modrinth), kind="play", width=90)
     modrinth_button.pack(side="right", padx=4)
 

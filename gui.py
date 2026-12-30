@@ -93,8 +93,9 @@ class Application:
             messagebox.showinfo("THIS WILL ONLY SHOW ONCE", "Hi, You are using a Beta version of WayLauncher\n\nDo not distribute this software nor its code elsewhere\nPlease report any bugs to the Github\n\nThis is a incomplete build.\nMost planned release features are not yet implemented.")
             config.beta_file().touch()
 
-        if config.CURSEFORGE_KEY == "":
-            messagebox.showwarning("WARNING", "The launcher hasn't detected a valid API key for CurseForge.\nIf you built from source, this is expected.\n\nPlease specify a api key in MCDATA/CFAPI.KEY and reboot.")
+        # ADD THESE LINES BACK COME BETA 3
+        # if config.CURSEFORGE_KEY == "":
+        #    messagebox.showwarning("WARNING", "The launcher hasn't detected a valid API key for CurseForge.\nIf you built from source, this is expected.\n\nPlease specify a api key in MCDATA/CFAPI.KEY and reboot.")
 
     def build_header(self, assets_folder):
         header = tk.Canvas(self.root, width=760, height=92, highlightthickness=0, bg=THEME_PANEL)
